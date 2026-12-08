@@ -1,15 +1,12 @@
 import { ADDRESS_RE, ASSET_ID_RE, EVENT_ID_RE, ID_ALPHABET, SAMPLE_ID_RE } from "./constants";
 
-/** Cryptographically random Crockford-base32 string (rejection sampling, no modulo bias). */
+/**
+ * Cryptographically random Crockford-base32 string. 32 divides 256, so taking
+ * the low 5 bits of each random byte is uniform (no modulo bias).
+ */
 export function randomBase32(length: number, rng: (n: number) => Uint8Array = defaultRng): string {
   let out = "";
-  while (out.length < length) {
-    for (const b of rng(length * 2)) {
-      if (b >= 256 - (256 % 32)) continue;
-      out += ID_ALPHABET[b % 32];
-      if (out.length === length) break;
-    }
-  }
+  for (const b of rng(length)) out += ID_ALPHABET[b & 31];
   return out;
 }
 

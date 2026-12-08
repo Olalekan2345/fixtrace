@@ -27,3 +27,29 @@ Nothing here claims a deployment or test passed without the command output.
 - `gno lint ./realms/fixtrace/ ./packages/proof/` → no findings.
 - Removed the prototype realm (`apps/contracts`) and `scripts/seed-data.sh` (it generated
   activity that was not real).
+
+### Shared TypeScript package
+- Rebuilt `packages/shared`: zod schemas for realm JSON and inputs, `fixtrace.cjson/v1`
+  canonical JSON, SHA-256 via Web Crypto, salted identifier commitment, random Crockford IDs,
+  rule-based DTC explanations (unknown codes stay unknown), diagnostic report import,
+  anomaly rules, proof labels.
+- `packages/shared/fixtures/hash-vectors.json`: digests computed independently in Python
+  (`json.dumps(sort_keys=True, separators=(',',':'), ensure_ascii=False)` + `hashlib`).
+- `npx vitest run packages/shared` → 31 tests passed.
+
+### Local chain (gnodev) end-to-end
+- `scripts/stage-gno.sh` stages the packages with rewritten paths; `scripts/gnodev.sh` runs
+  gnodev from the staged folder (running it from the repo root stalled while scanning).
+- `gnodev local` ready in ~22 s; chain id `dev`.
+- `gnokey maketx call … RegisterAsset FX-7K3M9Q2W8P vehicle Toyota Hilux 2019 km 84210 ""`
+  → `OK!`, height 3, gas used 9,152,014, storage delta 14,105 bytes (storage fee 1,410,500 ugnot).
+- `gnokey query vm/qeval -data 'gno.land/r/dev/fixtrace.GetAsset("FX-7K3M9Q2W8P")'` returned the asset JSON.
+- Raw JSON-RPC `abci_query` path `vm/qeval` works with `Access-Control-Allow-Origin: *` (gnodev).
+- gnoweb `http://127.0.0.1:8888/r/dev/fixtrace:FX-7K3M9Q2W8P` renders the passport.
+
+### Onyx testnet (read-only probes, nothing sent)
+- `https://rpc.onyx.testnets.gno.land:443/status` → network `onyx-1`, height 1,713,437 at time of check.
+- Public RPC answers `vm/qeval` with `access-control-allow-origin: *`, so the browser can read directly.
+- `gno.land/r/sys/names.IsEnabled()` → `true`: deploy under the deployer's address namespace
+  (`gno.land/r/<g1 address>/fixtrace`, `gno.land/p/<g1 address>/fxproof`).
+- `gno.land/r/sys/cla` renders "CLA enforcement is currently DISABLED".

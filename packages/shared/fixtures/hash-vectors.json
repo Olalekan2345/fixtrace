@@ -1,0 +1,138 @@
+{
+  "version": "fixtrace.cjson/v1",
+  "note": "Digests computed independently with Python json.dumps(sort_keys=True, separators=(',',':'), ensure_ascii=False) + hashlib.sha256 over UTF-8.",
+  "vectors": [
+    {
+      "name": "empty object",
+      "input": {},
+      "canonical": "{}",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "key order",
+      "input": {
+        "b": 1,
+        "a": 2,
+        "A": 3
+      },
+      "canonical": "{\"A\":3,\"a\":2,\"b\":1}",
+      "sha256": "e36823485c211bdf27aa7bb577fe79ba2ad122cfbb95023ae886736fd48e9b7c"
+    },
+    {
+      "name": "nested",
+      "input": {
+        "z": [
+          3,
+          2,
+          {
+            "y": null,
+            "x": true
+          }
+        ],
+        "a": {
+          "c": false,
+          "b": "s"
+        }
+      },
+      "canonical": "{\"a\":{\"b\":\"s\",\"c\":false},\"z\":[3,2,{\"x\":true,\"y\":null}]}",
+      "sha256": "8bc2e631a36a7886b17c1e8e9bfd47119a75a26aa568e7d26f68adf77674663e"
+    },
+    {
+      "name": "unicode string",
+      "input": {
+        "name": "Générateur – 発電機",
+        "emoji": "🔧"
+      },
+      "canonical": "{\"emoji\":\"🔧\",\"name\":\"Générateur – 発電機\"}",
+      "sha256": "d99ecc5142d8b5ede8a45c07457964cfa005dcd3cd776d9e7133addbc7fb4b42"
+    },
+    {
+      "name": "escapes",
+      "input": {
+        "s": "quote \" backslash \\ newline \n tab \t ctrl \u0001"
+      },
+      "canonical": "{\"s\":\"quote \\\" backslash \\\\ newline \\n tab \\t ctrl \\u0001\"}",
+      "sha256": "518c033a1086e3fada8b800e321b4957e00a572875173bb7bb3cf1703dabc651"
+    },
+    {
+      "name": "integers",
+      "input": {
+        "zero": 0,
+        "neg": -42,
+        "max": 9007199254740991,
+        "min": -9007199254740991
+      },
+      "canonical": "{\"max\":9007199254740991,\"min\":-9007199254740991,\"neg\":-42,\"zero\":0}",
+      "sha256": "9469cd310334e83149791bb63c074f091a11db56e149aaf2cc6005d3282ffaab"
+    },
+    {
+      "name": "decimals",
+      "input": {
+        "v": 13.8,
+        "small": 0.0001,
+        "big": 123456789.125,
+        "neg": -2.5
+      },
+      "canonical": "{\"big\":123456789.125,\"neg\":-2.5,\"small\":0.0001,\"v\":13.8}",
+      "sha256": "2cf5ef22358c18bb5614df95a32ebec3eec40a84b429b2652a860e82ec3d8cf2"
+    },
+    {
+      "name": "diagnostic report",
+      "input": {
+        "schema": "fixtrace.diagnostic-report/v1",
+        "simulated": true,
+        "assetId": "FX-7K3M9Q2W8P",
+        "generatedAt": "2026-06-01T12:00:00Z",
+        "source": {
+          "tool": "fixtrace-gateway-sim",
+          "version": "1.0.0",
+          "protocol": "OBD-II"
+        },
+        "meter": {
+          "value": 84210,
+          "unit": "km"
+        },
+        "codes": [
+          {
+            "code": "P0420",
+            "status": "stored"
+          }
+        ],
+        "readings": [
+          {
+            "t": 0,
+            "rpm": 780,
+            "coolantC": 88,
+            "batteryV": 13.8
+          }
+        ]
+      },
+      "canonical": "{\"assetId\":\"FX-7K3M9Q2W8P\",\"codes\":[{\"code\":\"P0420\",\"status\":\"stored\"}],\"generatedAt\":\"2026-06-01T12:00:00Z\",\"meter\":{\"unit\":\"km\",\"value\":84210},\"readings\":[{\"batteryV\":13.8,\"coolantC\":88,\"rpm\":780,\"t\":0}],\"schema\":\"fixtrace.diagnostic-report/v1\",\"simulated\":true,\"source\":{\"protocol\":\"OBD-II\",\"tool\":\"fixtrace-gateway-sim\",\"version\":\"1.0.0\"}}",
+      "sha256": "50d5f36dd7d7270e051d2669d8d65faf5983488e11d58bb0762c46480d32e22b"
+    }
+  ],
+  "identifierCommitments": [
+    {
+      "identifier": "JTDKB20U793123456",
+      "normalized": "JTDKB20U793123456",
+      "salt": "00112233445566778899aabbccddeeff",
+      "commitment": "c629b97d0cd5562f7efa4263652f78362d861334b2b3db55ab07a93196f5ee75"
+    },
+    {
+      "identifier": "gen-sn 4471-ab",
+      "normalized": "GENSN4471AB",
+      "salt": "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100",
+      "commitment": "ecb59c3dc8cf1e32cf0c176cc7e708309de81a73cf48ced9237e9e1a0b4489fd"
+    }
+  ],
+  "bytes": [
+    {
+      "text": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "text": "abc",
+      "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    }
+  ]
+}
