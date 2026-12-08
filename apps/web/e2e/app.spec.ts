@@ -45,6 +45,19 @@ test.describe("public verification", () => {
     await expect(card.getByText("Evidence does not match")).toBeVisible();
   });
 
+  test("history export downloads what was read, labelled as sample", async ({ page }) => {
+    await page.goto("/app/assets/SAMPLE-HILUX?tab=passport");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download history (JSON)" }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("fixtrace-SAMPLE-HILUX-history-SAMPLE.json");
+    const body = JSON.parse(await (await import("node:fs/promises")).readFile((await file.path())!, "utf8"));
+    expect(body.format).toBe("fixtrace.history-export/v1");
+    expect(body.source.kind).toBe("sample");
+    expect(body.asset.id).toBe("SAMPLE-HILUX");
+    expect(body.events.length).toBeGreaterThan(0);
+  });
+
   test("unknown passport and invalid ID are handled without a wallet", async ({ page }) => {
     await page.goto("/verify/FX-ZZZZZZZZZZ");
     await expect(page.getByText("No passport with this ID")).toBeVisible();

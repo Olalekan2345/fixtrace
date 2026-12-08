@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   web:
-    name: Web (typecheck, lint, unit, build, e2e mock)
+    name: Web (audit, typecheck, lint, unit, build, e2e mock)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,6 +20,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test

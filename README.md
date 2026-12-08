@@ -1,112 +1,88 @@
+<p align="center"><img src="assets/logo.svg" alt="FIXTRACE" width="300"></p>
+
 # FIXTRACE
 
-**Every machine has a story. Make it verifiable.**
+**Append-only service and diagnostic history for vehicles and generators, on Gno.land.**
 
-FIXTRACE is a decentralized, AI-powered equipment passport and maintenance verification platform built on [Gno.land](https://gno.land). Vehicles, trucks, generators and heavy equipment get a tamper-proof digital passport. Technicians sign maintenance records, owners co-sign them, and ownership transfers on-chain. Buyers scan a QR code to see the verified history without a wallet.
+FIXTRACE gives a machine a public passport. The owner registers it. Authorised technicians add
+service and diagnostic records, and the owner confirms or disputes each one. Ownership can be
+transferred, and every technician grant ends when it is. Anyone can open a passport by link or
+QR code and read its history without a wallet. They can also check a document they were given
+against the SHA-256 digest recorded on chain.
 
-| Problem | FIXTRACE |
+> **What a passport proves.** A record shows which wallet wrote what and when, and whether the
+> current owner confirmed or disputed it. It does **not** prove legal title, roadworthiness,
+> true mileage, or that the work physically happened. See [docs/known-limitations.md](docs/known-limitations.md).
+
+| | |
 |---|---|
-| Fake or incomplete maintenance records | Technician-signed, owner-approved records stored in a Gno realm |
-| Unreliable history when buying/selling | Public QR verification and an immutable timeline that travels with ownership |
-| Odometer fraud, unauthorized "repairs" | On-chain write-time flags plus cross-record fraud detection |
-| Expensive, untraceable repairs | AI diagnostic assistant (local Ollama, rules-engine fallback) |
+| Testnet realm | _not deployed yet_: `gno.land/r/<deployer address>/fixtrace` on `onyx-1` once published |
+| Web app | _not deployed yet_ |
+| Status | Realm, web app, gateway and tests run locally; see [docs/progress-log.md](docs/progress-log.md) |
 
-## Features
+## What is in the box
 
-1. **Digital equipment passport**: register type, make, model, year, VIN/serial, specs and usage (km or engine hours). Each passport gets an ID like `FX-000142`.
-2. **Verifiable maintenance history**: records are signed by a technician's wallet and co-signed by the owner. Rejected records stay on-chain but are excluded from the verified history.
-3. **AI diagnostic assistant**: plain-language explanations of OBD-II codes (e.g. `P0401`) with likely causes and inspection steps. It uses a local Ollama model when available and a built-in rules engine (60+ curated codes plus SAE structure decoding) otherwise.
-4. **QR verification**: every passport has a QR code linking to a public `/verify/:id` page. No wallet is needed.
-5. **Ownership transfer**: transfers happen on-chain and the full ownership history is preserved.
-6. **Fraud detection**: flags odometer/hour-meter rollback, unauthorized technicians, impossible usage between readings, duplicates, rapid title transfers and owner-only histories. It produces a trust score.
-7. **Fleet dashboard**: assets, service due, open faults, verified records, asset health and recent activity.
-8. **Machine-to-blockchain gateway**: a CAN/OBD-II simulator with fault scenarios plus a real ELM327 (WiFi/TCP) bridge. Live readings stream to the UI and snapshots are anchored on-chain.
-9. **Testnet deployment and one-command dev**: scripts for gnokey deployment, seeding and local gnodev.
+| Part | Path | What it does |
+|---|---|---|
+| Realm | [realms/fixtrace](realms/fixtrace) | Gno realm: passports, events, grants, reviews, corrections, transfers, JSON reads, `Render` |
+| Proof helpers | [packages/proof](packages/proof) | Gno package: ID, digest and code validation, text cleaning, Markdown and JSON escaping |
+| Shared | [packages/shared](packages/shared) | TypeScript schemas, canonical JSON, hashing, the rule-based DTC library, anomaly checks |
+| Web app | [apps/web](apps/web) | React + Vite. Live chain reads, Adena writes confirmed by reading state, public verification |
+| Gateway | [gateway](gateway) | Python 3 standard library only. Deterministic simulator, report validator and hasher, ELM327 capture importer |
+| Samples | [samples](samples) | Clearly labelled simulated reports and a synthetic ELM327 capture |
 
-## Quick start
+### Records
+- **Service** (owner or technician): type, meter reading, date, summary of up to 280 characters, optional evidence digest.
+- **Diagnostic**: OBD-II or J1939 codes, meter reading, source (`manual`, `import` or `simulated`). An
+  imported or simulated record must carry the report's digest.
+- **Review**: the owner confirms or disputes a technician's record. A dispute needs a reason.
+  Changing a review adds a new review; nothing is edited in place.
+- **Correction**: a `supersede` points at an earlier record. A `meter_replacement` (owner only) resets
+  the meter baseline.
+- **Write-time flags** set by the realm: `METER_DECREASE`, `FUTURE_DATE`, `BEFORE_MODEL_YEAR`,
+  `DUPLICATE_EVIDENCE`. Flags are shown, not hidden or scored.
 
-Prerequisites: Node.js 20+ and pnpm 9 (`npm i -g pnpm`). npm also works.
+### Diagnostics are rule-based
+Code explanations come from a small curated table: 13 OBD-II codes, plus 5 J1939 SPNs with the
+standard FMI table. They are labelled **Rule-based**. Codes not in the table, and every
+manufacturer-specific code (P1xxx, P3xxx), return **Unknown** with no guessed meaning. FIXTRACE never
+calls a machine safe and never states a repair as certain.
+
+An optional local **Ollama** model can rephrase a known explanation. It is off by default and
+needs explicit opt-in in Settings. Its output is rejected if it adds codes, numbers, links or
+certainty claims.
+
+### Privacy
+Names, phone numbers, addresses, plates, full VINs, invoices and raw logs are never put on chain.
+A VIN or serial can be bound to a passport as a salted SHA-256 **identifier commitment**. The
+owner keeps the salt on a downloadable disclosure card, and can later prove the match to a buyer
+in the browser. Evidence files are hashed locally and never uploaded.
+
+## Quick start (local, no wallet funds needed)
+
+Prerequisites: Node 22 (`.nvmrc`), pnpm 9, Python 3.12+. For the chain parts you also need Go 1.25+
+and gno v1.8.1 (see [docs/setup.md](docs/setup.md)).
 
 ```bash
 pnpm install
-pnpm dev            # http://localhost:5173
+pnpm test               # shared + web unit tests (vitest)
+pnpm test:gateway       # Python gateway tests
+pnpm test:gno           # realm + package tests and gno lint (needs gno)
+pnpm gnodev             # local chain with the realm at gno.land/r/dev/fixtrace
+cp .env.example apps/web/.env.development.local   # then pick the gnodev values
+pnpm dev                # http://localhost:5173
 ```
 
-The app starts in **demo mode**: a local ledger in your browser, pre-seeded with a sample fleet. It enforces exactly the same rules as the realm. Use the **Acting as** switcher in the top bar to play the fleet owner, the authorized technician, a buyer or an unauthorized garage. That lets you walk through the full sign → approve → verify → transfer flow without a wallet.
+With no realm configured, the app opens in **Sample mode**. It is read-only, every page carries a
+banner, and the two sample passports have `SAMPLE-` IDs that the live realm can never issue.
 
-Other commands:
+## Documentation
 
-| Command | What it does |
-|---|---|
-| `pnpm dev:all` | Web app + data gateway server together |
-| `pnpm gateway` | Data gateway only (simulator on `:8787`) |
-| `pnpm test` | Unit tests (ledger rules, fraud, health, AI, OBD decoding, Gno client) |
-| `pnpm typecheck` | TypeScript across all packages |
-| `pnpm build` | Production build of the web app (`apps/web/dist`) |
-| `pnpm deploy:contracts` | Deploy the realm to Gno.land (see below) |
-| `pnpm seed` | Seed a deployed realm with sample data |
+- [Setup](docs/setup.md): toolchain, gnodev, testnet deploy, Vercel
+- [Architecture](docs/architecture.md) · [Realm API](docs/api.md) · [Threat model](docs/threat-model.md)
+- [Testing](docs/testing.md) · [Known limitations](docs/known-limitations.md) · [Retention plan](docs/retention-plan.md)
+- [Demo script and recording checklist](docs/demo-script.md) · [DoraHacks description](docs/dorahacks.md) · [Submission checklist](docs/submission-checklist.md)
+- [Progress log](docs/progress-log.md): what was run, with results
 
-### Go on-chain (Gno.land testnet)
-
-1. Install the Gno toolchain (`gnokey`) and create a key: `gnokey add mykey`.
-2. Get test tokens at <https://faucet.gno.land> (network **onyx-1**).
-3. Deploy the realm:
-   ```bash
-   GNO_KEY=mykey pnpm deploy:contracts
-   ```
-   This publishes `gno.land/r/<your-address>/fixtrace` and writes `apps/web/.env.local`.
-4. Install the [Adena wallet](https://www.adena.app), import the same account, restart `pnpm dev`, and click **Connect Adena**.
-
-You can also switch modes and paste a realm path at runtime under **Settings**. For a fully local chain, run `scripts/gnodev.sh` (details in [docs/setup.md](docs/setup.md)).
-
-### AI diagnostics (optional)
-
-```bash
-ollama serve
-ollama pull llama3.2
-```
-
-The Diagnostics page detects Ollama automatically. Without it, the rules engine answers instantly.
-
-### Real vehicle data (optional)
-
-With a WiFi ELM327 adapter plugged into the OBD-II port:
-
-```bash
-GATEWAY_MODE=elm327 ELM327_HOST=192.168.0.10 ELM327_PORT=35000 pnpm gateway
-```
-
-Then choose **Gateway server** as the source on the Data Gateway page.
-
-### Deploy the web app (Vercel)
-
-`vercel.json` is included. Import the repo in Vercel (free tier) and set the `VITE_*` variables from [apps/web/.env.example](apps/web/.env.example) (at least `VITE_GNO_PKG_PATH`). Without them the deployed site runs in demo mode.
-
-## Tech stack
-
-| Layer | Choice |
-|---|---|
-| Blockchain | Gno.land testnet (onyx-1), Gno realm in `apps/contracts/fixtrace` |
-| Wallet | Adena (`window.adena`: establish, network switch, `DoContract` MsgCall) |
-| Frontend | React 19 + TypeScript + Vite, Tailwind CSS v4, shadcn/ui-style components (Radix) |
-| AI | Ollama (local, free) with a deterministic rules-engine fallback |
-| Data | CAN/OBD-II simulator, ELM327 TCP client, SSE gateway server |
-| Deployment | Vercel (frontend), gnokey (realm) |
-
-## Project structure
-
-```
-fixtrace/
-├─ apps/
-│  ├─ web/          React + TS + Tailwind app (pages, Adena + RPC client, demo ledger)
-│  ├─ contracts/    Gno realm: fixtrace.gno, json.gno, render.gno, tests
-│  ├─ gateway/      OBD-II simulator, ELM327 client, SSE server
-│  └─ ai/           DTC knowledge base, rules engine, Ollama client
-├─ packages/
-│  └─ shared/       Types, ledger rules (mirror of the realm), fraud, health, seed data
-├─ scripts/         deploy.sh · seed-data.sh · gnodev.sh
-├─ docs/            architecture.md · setup.md
-└─ README.md
-```
-
-More detail: [docs/architecture.md](docs/architecture.md) · [docs/setup.md](docs/setup.md) · [apps/contracts/README.md](apps/contracts/README.md)
+## Licence
+Apache-2.0, see [LICENSE](LICENSE).

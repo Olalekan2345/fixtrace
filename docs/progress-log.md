@@ -112,3 +112,15 @@ Nothing here claims a deployment or test passed without the command output.
 - `.github/workflows/ci.yml`: web (typecheck, lint, unit, build, Playwright mock on preinstalled
   Chrome), gateway (Python 3.12 unittest), gno (Go 1.25.9, gno v1.8.1 built from source,
   `scripts/gno-test.sh`). Not yet run on GitHub (no remote exists yet).
+
+## 2026-12-08: History export, brand assets, docs
+
+- History export: a "Download history (JSON)" button on the passport tab writes
+  `fixtrace.history-export/v1` with its source (chain or labelled sample). Covered by 2 unit tests
+  and 1 mock e2e test. `pnpm test` → 53 passed; Playwright mock → 12 passed.
+- `assets/`: icon, favicon, logo and one-colour logo SVGs drawn from the app's mark (XML validated).
+- Docs rewritten to match the code: README, setup, architecture, API, threat model, known
+  limitations, retention plan, testing, demo script, DoraHacks text, submission checklist, release
+  report. All relative links resolve. LICENSE: Apache-2.0.
+- Re-run before commit: `scripts/gno-test.sh` exit 0 (22 tests), gateway 15 OK,
+  `pnpm audit --prod` → no known vulnerabilities. CI now runs the audit too.

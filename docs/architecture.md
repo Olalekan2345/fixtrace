@@ -1,87 +1,90 @@
-# FIXTRACE architecture
+# Architecture
 
 ```
- ┌──────────────┐   ┌───────────────┐   ┌────────────────┐
- │  Web app     │   │  Adena wallet │   │  QR verify     │
- │ React + TS   │   │ sign & verify │   │ public, no     │
- │              │   │               │   │ wallet         │
- └──────┬───────┘   └───────┬───────┘   └───────┬────────┘
-        └───────────┬───────┴───────────────────┘
-          ┌─────────▼──────────────────────────────┐
-          │ Application layer (apps/web/src/lib)   │
-          │ FixTraceClient: GnoClient | DemoClient │
-          └──┬──────────────────┬───────────────┬──┘
-   ┌─────────▼──────┐  ┌────────▼────────┐  ┌───▼────────────┐
-   │ AI diagnostic  │  │ Gno realm       │  │ Data gateway   │
-   │ Ollama / rules │  │ equipment,      │  │ CAN / OBD-II   │
-   │ (apps/ai)      │  │ records,        │  │ sim or ELM327  │
-   │                │  │ ownership       │  │ (apps/gateway) │
-   └────────────────┘  └────────┬────────┘  └────────────────┘
-                       ┌────────▼────────┐
-                       │ Gno.land        │
-                       │ testnet onyx-1  │
-                       └─────────────────┘
+ Browser (apps/web, static SPA)                         Gno.land chain (onyx-1 / gnodev)
+ ┌──────────────────────────────────────────┐          ┌──────────────────────────────────┐
+ │ Public pages: /, /verify/:id, /help      │  reads   │ gno.land/r/<ns>/fixtrace (realm) │
+ │ App pages:    /app/...                   │ ───────▶ │   JSON reads via vm/qeval        │
+ │                                          │  abci    │   Render() for gnoweb            │
+ │ LiveReader ── zod-validated JSON ────────┤  query   │                                  │
+ │ Adena ── DoContract(/vm.m_call) ─────────┼────────▶ │   crossing writes (user only)    │
+ │ runTx: sign → poll state → confirmed     │  wallet  │ gno.land/p/<ns>/fxproof          │
+ │ SHA-256 of files (WebCrypto, local only) │          │   validation + escaping helpers  │
+ │ Rule-based DTC table (packages/shared)   │          └──────────────────────────────────┘
+ │ Optional: Ollama on localhost (opt-in)   │
+ └──────────────────────────────────────────┘
+        ▲ report files (JSON/CSV)
+        │
+ gateway/fixtrace_gateway.py (Python stdlib): simulate · validate · hash · canonical · elm327
 ```
 
-## Components
+There is no backend server. The web app is static files. The chain is the only shared state.
+The RPC is public, and Onyx answers `vm/qeval` with `access-control-allow-origin: *`, so the
+browser reads it directly.
 
-### Gno realm (`apps/contracts/fixtrace`)
+## Realm data model (`realms/fixtrace`)
 
-State lives in package-level variables (maps + ordered slices), so it needs no external packages:
+- `Asset`: ID `FX-` + 10 Crockford base32 characters, generated in the browser and checked by the realm.
+  It holds category (`vehicle` or `generator`), make, model, year, meter unit (`km` or `hours`),
+  initial meter, optional identifier commitment, owner history, technician grants, a pending
+  transfer and an AVL tree of events.
+- `Event`: ID `EV-` + 12 characters (client-chosen, so a retry or replay is rejected as a
+  duplicate). System events use `SY-…`. Each event stores its author, author role, block time and
+  height, meter, summary, evidence digest, source, codes, review data, correction target and
+  write-time flags.
+- Global indexes: every asset in insertion order, plus per-owner, per-technician and
+  per-recipient (incoming transfer) trees. These make "my passports", the "work queue" and
+  "incoming transfers" single reads.
+- Bounds: summary 280, reason 200, make/model 40 characters, 20 codes, 2,000 events per asset,
+  20 active technicians, 200 grant records, page size 50.
 
-| Function | Kind | Who |
-|---|---|---|
-| `RegisterEquipment(type, make, model, year, serial, specs, usageUnit, odometer) string` | crossing | anyone, becomes owner |
-| `AddRecord(equipmentID, kind, title, description, odometer, dtcs) string` | crossing | owner (auto-approved) or technician (pending) |
-| `ApproveRecord(recordID)` / `RejectRecord(recordID, reason)` | crossing | owner |
-| `TransferOwnership(equipmentID, newOwner)` | crossing | owner |
-| `AuthorizeTechnician(tech, name)` / `RevokeTechnician(tech)` | crossing | any owner, for their own fleet |
-| `LogTelemetry(equipmentID, odometer, dtcs, summary) string` | crossing | owner or authorized tech (gateway) |
-| `GetEquipment`, `ListEquipment`, `GetRecords`, `ListRecordsByAuthor`, `ListTechnicians`, `ListEmployers`, `LatestEquipmentID`, `Stats` | read, JSON | anyone via `vm/qeval` |
-| `Render(path)` | Markdown | gnoweb: overview and `:FX-000001` passport pages |
+## Who can write what
 
-The caller is taken from `cur.Previous().Address()` inside crossing functions. Write-time fraud flags:
+| Function | Owner | Active technician | Recipient | Anyone else |
+|---|---|---|---|---|
+| RegisterAsset | becomes owner | | | becomes owner |
+| GrantTechnician / RevokeTechnician | ✓ | | | |
+| SubmitService / SubmitDiagnostic | ✓ | ✓ (awaits review) | | |
+| ReviewService | ✓ | | | |
+| SubmitCorrection `supersede` | ✓ | own records only | | |
+| SubmitCorrection `meter_replacement` | ✓ | | | |
+| ProposeTransfer | ✓ | | | |
+| CancelTransfer | ✓ | | ✓ (decline) | |
+| AcceptTransfer | | | ✓ (all grants revoked) | |
 
-- `ODOMETER_ROLLBACK`: the reading is below the highest verified reading.
-- `UNAUTHORIZED_TECHNICIAN`: the author is neither the owner nor one of the owner's active technicians.
+Every write calls `callerOf(cur)`, which rejects any call that does not come directly from a
+user account (`cur.Previous().IsUser()`). Another realm therefore cannot write on a user's behalf.
 
-Records are never deleted. Rejection is a status change with a note.
+## Write path in the browser
 
-### Trust model
+1. Validate the input with the shared zod schemas, mirroring the realm's limits.
+2. `runTx` checks that the wallet is on the configured chain, then asks Adena to sign `/vm.m_call`.
+3. A returned hash only makes the state **Submitted**. The app then polls a read that must show
+   the new state, such as the event ID existing or the owner changing. Only then does it show
+   **Confirmed on-chain**. After 90 s it shows **Submitted, not yet confirmed**. It never fakes success.
+4. Wallet errors keep their meaning: rejected, locked, wrong network, insufficient funds, out of
+   gas, or the realm's own panic message.
 
-1. A technician submits a record → status `pending`, signed by the technician's address.
-2. The owner reviews it → `approved` (co-signed; the verified odometer advances) or `rejected`.
-3. The owner's own entries are `approved` immediately but labelled *owner-reported*.
-4. Gateway snapshots are labelled *gateway-logged* and can only be written by the owner or authorized technicians.
+## Modes
 
-### Shared ledger (`packages/shared`)
+- **Live**: needs `VITE_GNO_PKG_PATH`. Every number on screen comes from the realm, including the
+  landing page counts from `Stats()`.
+- **Sample**: read-only bundled data, with a banner on every page. Sample IDs start with `SAMPLE-`,
+  which the realm's ID check can never accept, so the two modes cannot mix.
 
-`ledger.ts` is a line-for-line TypeScript mirror of the realm's rules (same validation, IDs, flags and error messages). It powers:
+## Evidence and identifiers (`packages/shared`)
 
-- **Demo mode**: `DemoClient` persists the ledger in `localStorage`, seeded by `buildSeedLedger()`.
-- **Tests**: business rules are unit-tested here, since the realm can't run in Node.
+- `fixtrace.cjson/v1` canonical JSON (ASCII keys sorted by code point, no whitespace, finite numbers only) is implemented
+  identically in TypeScript and Python. A shared vector file, `fixtures/hash-vectors.json`, is
+  computed independently and checked by both test suites.
+- Evidence digest: SHA-256 of the file's exact bytes, computed with WebCrypto. The file stays local.
+- Identifier commitment: `sha256("fixtrace.idc/v1|" + normalised identifier + "|" + salt)`, with a
+  random 128-bit salt. The salt goes on a downloadable disclosure card and never on chain.
 
-`fraud.ts` (cross-record analysis → trust score) and `health.ts` (open faults, service intervals, health score) run on records from either backend.
+## Diagnostics
 
-### Web app (`apps/web`)
-
-- `lib/chain/gno.ts` handles reads through JSON-RPC `abci_query` → `vm/qeval` (`<pkgpath>.<Expr>`, with a fallback to the older newline format). Results like `("…" string)` are unquoted and parsed as JSON. Reads need no wallet, which is what makes QR verification public.
-- `lib/chain/adena.ts` covers `AddEstablish`, `GetAccount`, `SwitchNetwork`/`AddNetwork`, and `DoContract` with a `/vm.m_call` message for every write.
-- `lib/store.tsx` holds the mode, the client, the account (Adena or demo identity), and `useTx()` (toasts, explorer links, refresh).
-- `pages/*`: Dashboard, Assets, Passport (timeline/diagnostics/details, health, fraud, QR), Maintenance (approvals), Diagnostics, Data Gateway, Transfers, Team, Settings and the public Verify page.
-
-### AI diagnostics (`apps/ai`)
-
-1. The rules engine interprets every code first: curated knowledge base → SAE J2012 structure decoding for unknown codes, plus cross-code patterns (e.g. misfire + lean ⇒ vacuum leak).
-2. If enabled and reachable, Ollama (`/api/generate`, `format: "json"`, temperature 0.2) receives the codes, the equipment context and the rules-engine output as grounding.
-3. The two results are merged. The model can enrich wording, causes and steps, but it can never lower a severity or mark a code safer than the knowledge base does.
-4. Any error or timeout falls back to the rules result, with a visible reason.
-
-### Data gateway (`apps/gateway`)
-
-- `simulator.ts` is a deterministic drive-cycle (or stationary governed-engine) simulator with fault scenarios: EGR, misfire, overheating, lean and weak battery.
-- `obd.ts` provides SAE J1979 decoders (PIDs 04/05/0C/0D/0F/10/11/2F/42/A6) and Mode 03 DTC parsing (legacy and CAN).
-- `elm327.ts` is an ELM327 client over TCP (WiFi adapters, or serial bridged with socat).
-- `server.ts` exposes HTTP + SSE: `/api/health`, `/api/snapshot`, `/api/stream`.
-
-The browser can run the simulator directly. **Log snapshot on-chain** calls `LogTelemetry` with the rounded reading, the DTCs and a summary line.
+`packages/shared/src/diagnostics` parses OBD-II (`P/C/B/U` + 4 hex) and J1939 (`SPN<n>-FMI<n>`)
+codes. It explains them from a curated table and returns `unknown` for anything else. A report
+importer accepts the gateway's JSON or CSV. Anomaly checks run on the full history in the browser:
+meter decrease, date and meter conflicts, future or pre-model-year dates, reused evidence and
+disputed records. They supplement the realm's write-time flags.

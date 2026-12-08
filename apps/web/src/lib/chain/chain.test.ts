@@ -7,6 +7,7 @@ import { LiveReader, loadAllEvents } from "./reader";
 import { GnoRpc, goString, parseQevalString, RpcError, unquoteGo } from "./rpc";
 import { runTx, type TxState } from "./tx";
 import * as W from "./writes";
+import { buildHistoryExport, HISTORY_EXPORT_FORMAT } from "../export";
 
 const ACC = { address: "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5", chainId: "dev" };
 
@@ -175,5 +176,24 @@ describe("Ollama paraphrase guard", () => {
     const r = await paraphrase(known, { url: "http://localhost:11434/", model: "m", fetchImpl: f as unknown as typeof fetch });
     expect((f.mock.calls[0] as unknown as [string])[0]).toBe("http://localhost:11434/api/generate");
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("history export", () => {
+  it("copies what was read, orders events, and labels sample data", async () => {
+    const asset = (await sampleReader.getAsset("SAMPLE-HILUX"))!;
+    const events = (await sampleReader.listEvents("SAMPLE-HILUX", 0, 50)).items;
+    const perms = await sampleReader.getPermissions("SAMPLE-HILUX");
+    const out = buildHistoryExport(asset, [...events].reverse(), perms, true, new Date("2026-12-08T00:00:00Z"));
+    expect(out.format).toBe(HISTORY_EXPORT_FORMAT);
+    expect(out.exportedAt).toBe("2026-12-08T00:00:00.000Z");
+    expect(out.source).toEqual({ kind: "sample", note: expect.stringContaining("not read from any chain") });
+    expect(out.events.map((e) => e.seq)).toEqual([...events].map((e) => e.seq).sort((a, b) => a - b));
+    expect(out.asset).toBe(asset);
+  });
+  it("names the chain for live data", async () => {
+    const asset = (await sampleReader.getAsset("SAMPLE-HILUX"))!;
+    const out = buildHistoryExport(asset, [], null, false);
+    expect(out.source.kind).toBe("live");
   });
 });

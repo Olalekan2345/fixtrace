@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ExternalLink, FileUp, Gauge, Plus, Stethoscope } from "lucide-react";
+import { Download, ExternalLink, FileUp, Gauge, Plus, Stethoscope } from "lucide-react";
 import { assetName, CATEGORY_LABELS, formatDate, formatDateTime, formatMeter, type ChainEvent } from "@fixtrace/shared";
 import { PermissionsPanel, TransferPanel } from "@/components/AssetPanels";
 import { Address, AnomalyList, Digest, EmptyState, ErrorState, KeyValue, LoadingState, Notice, PageHeader } from "@/components/common";
@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApp } from "@/lib/app";
 import { gnowebRealmUrl } from "@/lib/config";
+import { buildHistoryExport, downloadHistoryExport } from "@/lib/export";
 import { SAMPLE_ADDR } from "@/lib/sample";
 import { useAsset } from "@/lib/useAsset";
 
@@ -198,6 +199,20 @@ export function AssetDetailPage() {
                   ],
                 ]}
               />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Keep a copy</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-muted-foreground">
+              <p>
+                Download this passport's full history as JSON, exactly as read{q.sample ? " from the sample set" : " from the chain"}. Keep it with your evidence files:
+                test networks can be reset. The copy is not signed and is not proof by itself.
+              </p>
+              <Button variant="outline" onClick={() => downloadHistoryExport(buildHistoryExport(asset, events, permissions ?? null, q.sample))}>
+                <Download /> Download history (JSON)
+              </Button>
             </CardContent>
           </Card>
         </TabsContent>
