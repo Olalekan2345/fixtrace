@@ -99,3 +99,20 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Print only the QR label when printing from the passport tab. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border: none;
+  }
+}

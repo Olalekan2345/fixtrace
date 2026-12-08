@@ -1,182 +1,163 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { BadgeCheck, ExternalLink, Search, ShieldAlert, ShieldCheck } from "lucide-react";
-import {
-  EQUIPMENT_TYPE_LABELS,
-  computeHealth,
-  detectFraud,
-  equipmentName,
-  formatDate,
-  formatUsage,
-} from "@fixtrace/shared";
-import { AddressLabel, ErrorState, HealthBadge, LoadingState } from "@/components/common";
-import { EquipmentVisual } from "@/components/EquipmentVisual";
-import { FraudPanel } from "@/components/FraudPanel";
-import { Logo } from "@/components/Logo";
-import { RecordTimeline } from "@/components/RecordTimeline";
+import { ExternalLink, QrCode, Search } from "lucide-react";
+import { assetName, CATEGORY_LABELS, formatDateTime, formatMeter, normalizeAssetId } from "@fixtrace/shared";
+import { Address, AnomalyList, Digest, EmptyState, ErrorState, KeyValue, LoadingState, Notice } from "@/components/common";
+import { IdentifierCheck } from "@/components/Evidence";
+import { Timeline } from "@/components/Timeline";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { usePassport } from "@/lib/hooks";
-import { useFixTrace } from "@/lib/store";
+import { gnowebRealmUrl, liveConfigured } from "@/lib/config";
+import { useAsset } from "@/lib/useAsset";
 
-/** Public, wallet-free verification page reached by scanning a passport QR. */
+function Lookup({ initial = "" }: { initial?: string }) {
+  const navigate = useNavigate();
+  const [value, setValue] = useState(initial);
+  return (
+    <form
+      className="flex w-full max-w-lg gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (value.trim()) navigate(`/verify/${encodeURIComponent(normalizeAssetId(value))}`);
+      }}
+    >
+      <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder="Passport ID, e.g. FX-7K3M9Q2W8P" aria-label="Passport ID" className="h-10" />
+      <Button type="submit" size="lg">
+        <Search /> Verify
+      </Button>
+    </form>
+  );
+}
+
 export function VerifyPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { client, mode, settings } = useFixTrace();
-  const [query, setQuery] = useState(id ?? "");
-  const passport = usePassport(id?.toUpperCase());
+  if (!id)
+    return (
+      <div className="mx-auto flex max-w-2xl flex-col items-center gap-5 py-10 text-center">
+        <QrCode className="size-10 text-primary" />
+        <h1 className="text-2xl font-semibold tracking-tight">Verify an equipment passport</h1>
+        <p className="text-muted-foreground">
+          Enter the passport ID printed next to the QR code. Anyone can read a passport; no account or wallet is needed.
+        </p>
+        <Lookup />
+        <p className="text-sm text-muted-foreground">
+          Want to see what a passport looks like first? Open the{" "}
+          <Link to="/verify/SAMPLE-HILUX" className="underline">
+            sample vehicle
+          </Link>{" "}
+          or{" "}
+          <Link to="/verify/SAMPLE-GEN-01" className="underline">
+            sample generator
+          </Link>{" "}
+          (illustrative data, not on-chain).
+        </p>
+        {!liveConfigured && <Notice tone="warning">This deployment is not connected to a FIXTRACE realm, so only sample passports can be shown.</Notice>}
+      </div>
+    );
+  return <VerifyDetail id={id} />;
+}
 
-  const eq = passport.data?.equipment;
-  const records = useMemo(() => passport.data?.records ?? [], [passport.data]);
-  const fraud = useMemo(() => (eq ? detectFraud(eq, records) : null), [eq, records]);
-  const health = useMemo(() => (eq ? computeHealth(eq, records) : null), [eq, records]);
+function VerifyDetail({ id }: { id: string }) {
+  const q = useAsset(id);
+  if (q.problem)
+    return (
+      <div className="space-y-4">
+        <ErrorState message={q.problem} />
+        <Lookup initial={id} />
+      </div>
+    );
+  if (q.loading && !q.data) return <LoadingState label="Reading passport…" />;
+  if (q.error) return <ErrorState message={q.error} onRetry={q.reload} />;
+  if (!q.data || !q.reader)
+    return (
+      <div className="space-y-4">
+        <EmptyState title="No passport with this ID">
+          {id} is not registered on {q.sample ? "the sample set" : "this chain"}. Check the ID for typos.
+        </EmptyState>
+        <Lookup initial={id} />
+      </div>
+    );
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const v = query.trim().toUpperCase();
-    if (v) navigate(`/verify/${v}`);
-  };
-
-  const verified = records.filter((r) => r.status === "approved");
+  const { asset, events, permissions } = q.data;
+  const { anomalies, summary } = q.derived!;
+  const chainLink = q.sample ? null : gnowebRealmUrl(asset.id);
+  const activeTechs = permissions?.grants.filter((g) => g.active).length ?? 0;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-dark via-sidebar to-dark">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 py-5 sm:px-6">
-          <Link to="/">
-            <Logo tagline />
-          </Link>
-          <span className="ml-auto rounded-full bg-white/10 px-3 py-1 text-xs text-sidebar-foreground">
-            {mode === "gno" ? `Verified against Gno.land · ${settings.gno.chainId}` : "Demo ledger"}
-          </span>
+    <div className="space-y-6">
+      {q.sample && <Notice tone="warning">Sample passport: illustrative data, not recorded on any chain.</Notice>}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Equipment passport</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{assetName(asset)}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+            <code className="font-mono">{asset.id}</code>
+            <Badge variant="muted">{CATEGORY_LABELS[asset.category]}</Badge>
+            {asset.pendingTransfer && <Badge variant="warning">Transfer pending</Badge>}
+          </p>
         </div>
-        <div className="mx-auto max-w-5xl px-4 pb-8 pt-2 sm:px-6">
-          <h1 className="text-2xl font-semibold text-white sm:text-3xl">Verify equipment history</h1>
-          <p className="mt-1 text-sm text-sidebar-foreground/75">Every record is signed and stored on-chain. No wallet or account needed.</p>
-          <form onSubmit={submit} className="mt-5 flex max-w-lg gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Passport ID, e.g. FX-000142" className="h-10 border-0 pl-9 font-mono uppercase" aria-label="Passport ID" />
-            </div>
-            <Button type="submit" size="lg" className="bg-secondary text-secondary-foreground hover:bg-secondary/90">
-              Verify
-            </Button>
-          </form>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-        {!id ? (
-          <p className="text-center text-sm text-muted-foreground">Scan the QR label on the equipment or enter its passport ID above.</p>
-        ) : passport.error ? (
-          <ErrorState error={passport.error} onRetry={passport.reload} />
-        ) : passport.loading && !passport.data ? (
-          <LoadingState label="Fetching on-chain records…" />
-        ) : !eq || !fraud || !health ? (
-          <Card className="p-8 text-center">
-            <ShieldAlert className="mx-auto size-8 text-destructive" />
-            <h2 className="mt-3 text-lg font-semibold">No passport found for {id.toUpperCase()}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              This ID is not registered on FIXTRACE. Be cautious: the label may be counterfeit.
-            </p>
-          </Card>
-        ) : (
-          <>
-            <Card className="overflow-hidden">
-              <div
-                className={`flex items-center gap-2 px-5 py-2.5 text-sm font-medium ${
-                  fraud.level === "alert" ? "bg-destructive-soft text-red-800" : fraud.level === "caution" ? "bg-accent-soft text-amber-900" : "bg-secondary-soft text-green-800"
-                }`}
-              >
-                {fraud.level === "verified" ? <ShieldCheck className="size-4" /> : <ShieldAlert className="size-4" />}
-                {fraud.level === "verified"
-                  ? "Authentic passport: history verified, no fraud indicators"
-                  : fraud.level === "caution"
-                    ? "Authentic passport: some entries need attention"
-                    : "Authentic passport, but fraud indicators were found. Review carefully."}
-              </div>
-              <div className="flex flex-col gap-5 p-5 sm:flex-row">
-                <EquipmentVisual type={eq.type} size="lg" />
-                <div className="min-w-0 flex-1">
-                  <code className="font-mono text-xs text-muted-foreground">{eq.id}</code>
-                  <h2 className="text-2xl font-semibold tracking-tight">{equipmentName(eq)}</h2>
-                  <p className="text-sm text-muted-foreground">
-                    {EQUIPMENT_TYPE_LABELS[eq.type]}
-                    {eq.specs ? ` · ${eq.specs}` : ""}
-                  </p>
-                  <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Verified {eq.usageUnit === "km" ? "mileage" : "hours"}</dt>
-                      <dd className="font-semibold tabular">{formatUsage(eq.odometer, eq.usageUnit)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Verified records</dt>
-                      <dd className="font-semibold tabular">{verified.length}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Owners</dt>
-                      <dd className="font-semibold tabular">{eq.ownerHistory.length}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Condition</dt>
-                      <dd>
-                        <HealthBadge status={health.status} />
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span>
-                      {eq.type === "vehicle" || eq.type === "truck" ? "VIN" : "Serial"} <code className="font-mono text-foreground">{eq.serial}</code>
-                    </span>
-                    <span>Registered {formatDate(eq.registeredAt)}</span>
-                    <span>
-                      Owner <AddressLabel address={eq.owner} />
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            <div className="grid gap-6 lg:grid-cols-3">
-              <Card className="lg:col-span-2">
-                <CardHeader className="flex-row items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <BadgeCheck className="size-4 text-primary" /> Full history
-                  </CardTitle>
-                  {client.passportUrl(eq.id) && (
-                    <a href={client.passportUrl(eq.id)!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
-                      Raw on-chain record <ExternalLink className="size-3" />
-                    </a>
-                  )}
-                </CardHeader>
-                <CardContent>
-                  <RecordTimeline equipment={eq} records={records} highlight={fraud.findings.filter((f) => f.severity !== "low").flatMap((f) => f.recordIds)} />
-                </CardContent>
-              </Card>
-              <div className="space-y-6">
-                <FraudPanel report={fraud} />
-                {health.openFaults.length > 0 && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Open faults</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap gap-1.5">
-                      {health.openFaults.map((c) => (
-                        <Link key={c} to={`/diagnostics?codes=${c}`} className="rounded bg-dark px-2 py-0.5 font-mono text-xs text-white hover:bg-primary">
-                          {c}
-                        </Link>
-                      ))}
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-            </div>
-          </>
+        {chainLink && (
+          <Button asChild variant="outline" size="sm">
+            <a href={chainLink} target="_blank" rel="noreferrer">
+              View realm render <ExternalLink />
+            </a>
+          </Button>
         )}
-      </main>
-      <footer className="pb-10 text-center text-xs text-muted-foreground">FIXTRACE · Every machine has a story. Make it verifiable.</footer>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Summary</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <KeyValue
+              items={[
+                ["Current owner wallet", <Address key="o" value={asset.owner} />],
+                ["Owners on record", String(asset.owners.length)],
+                ["Registered", `${formatDateTime(asset.createdAt)} at ${formatMeter(asset.initialMeter, asset.meterUnit)}`],
+                ["Highest accepted reading", formatMeter(summary.acceptedMeter, asset.meterUnit)],
+                ["Accepted service records", String(summary.serviceRecords)],
+                ["Awaiting owner review / disputed", `${summary.pendingReviews} / ${summary.disputed}`],
+                ["Authorised technicians", String(activeTechs)],
+                ["Identifier commitment", asset.identifierCommitment ? <Digest key="c" value={asset.identifierCommitment} /> : "Not recorded"],
+              ]}
+            />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Rule-based flags ({anomalies.length})</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <AnomalyList flags={anomalies} compact />
+            {anomalies.length === 0 && <p className="text-sm text-muted-foreground">No flags. That means no rule matched, not that the history is complete or true.</p>}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Notice tone="info">
+        A FIXTRACE passport shows which wallets recorded what, and when, and whether the owner confirmed technician records. It does not establish legal
+        title, roadworthiness, true mileage, or that any work physically took place.
+      </Notice>
+
+      <section aria-labelledby="hist-h" className="space-y-3">
+        <h2 id="hist-h" className="text-lg font-semibold">
+          History ({events.length} events)
+        </h2>
+        <Timeline asset={asset} events={events} anomalies={anomalies} reader={q.reader} sample={q.sample} canWrite={false} isOwner={false} />
+      </section>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Check a disclosed VIN or serial number</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <IdentifierCheck commitment={asset.identifierCommitment} />
+        </CardContent>
+      </Card>
     </div>
   );
 }

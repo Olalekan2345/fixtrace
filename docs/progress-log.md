@@ -62,3 +62,32 @@ Nothing here claims a deployment or test passed without the command output.
 - Vitest parity test: TS parser accepts the Python-written samples, JSON and CSV parse to the
   same report, digests equal Node `crypto` SHA-256 → 32 tests passed.
 - Removed the prototype `apps/gateway` and `apps/ai` packages.
+
+## 2026-12-08 — Web app rewrite (live chain reads/writes) and end-to-end tests
+
+### Web app
+- Rewrote `apps/web` against the realm: reads via `vm/qeval` (every response validated with zod),
+  writes via Adena `DoContract` (`/vm.m_call`, no gas fields), then **confirmation by reading
+  realm state** — a returned hash alone is shown as "submitted", never "confirmed".
+- Live mode and labelled sample mode never mix: sample IDs (`SAMPLE-…`) only come from the bundled
+  sample reader, `FX-…` IDs only from the chain.
+- `npx tsc --noEmit` → exit 0; `vite build` → OK. Vitest (shared + web) → 51 tests passed.
+
+### Playwright, mock project (in-memory realm + Adena stand-in, test-only)
+- `npx playwright test --project=mock` → **11 passed** (public verification without wallet,
+  register with identifier commitment, technician record → owner dispute needs reason, transfer
+  revokes grants, wallet rejection / insufficient funds / wrong network leave state unchanged,
+  write-time flags, simulated-report import, unknown/manufacturer codes not interpreted, mobile nav).
+
+### Playwright, gnodev project (real local chain, real signed transactions)
+- Dev keys derived from gnodev's public test mnemonic (index 0/1/2) in a scratch keybase:
+  owner `g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5`, technician `g1kcdd3n0d472g2p5l8svyg9t0wq6h5857nq992f`,
+  buyer `g1d598tyfatprdstalqutk62cnzpm3thvyy9mypg`; technician/buyer funded with
+  `gnokey maketx send` (OK at heights 5 and 7). Local dev chain only.
+- `FX_E2E_GNODEV=1 … npx playwright test --project=gnodev` → **2 passed**:
+  1. full lifecycle through the UI (register → grant → technician service → owner confirm →
+     transfer offer → buyer accepts → public `/verify/:id`), each step asserted with a real `qeval`.
+  2. owner revokes the technician (direct gnokey call) while the technician's form is open; the
+     submit is rejected by the realm and the UI shows "The realm rejected the transaction: … not
+     the owner or an authorised technician"; no service event exists afterwards.
+- After the run: `Stats()` → `{"assets":3,"events":10}`, chain height 26.

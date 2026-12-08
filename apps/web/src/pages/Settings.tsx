@@ -1,226 +1,129 @@
-import { useEffect, useState } from "react";
-import { CheckCircle2, Cpu, Database, ExternalLink, Loader2, RotateCcw, XCircle } from "lucide-react";
-import { toast } from "sonner";
-import { checkOllama, type OllamaStatus } from "@fixtrace/ai";
-import { PageHeader } from "@/components/common";
+import { useState } from "react";
+import { Address, KeyValue, Notice, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/input";
-import { GnoClient } from "@/lib/chain/gno";
-import { resetDemoLedger } from "@/lib/chain/demo";
-import { config } from "@/lib/config";
-import { DEFAULT_SETTINGS, type Settings } from "@/lib/settings";
-import { useFixTrace } from "@/lib/store";
-import { cn, errorMessage } from "@/lib/utils";
-
-type Check = { state: "idle" | "busy" | "ok" | "fail"; message?: string };
-
-function CheckResult({ check }: { check: Check }) {
-  if (check.state === "idle") return null;
-  if (check.state === "busy") return <Loader2 className="size-4 animate-spin text-muted-foreground" />;
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 text-sm", check.state === "ok" ? "text-green-700" : "text-red-700")}>
-      {check.state === "ok" ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />} {check.message}
-    </span>
-  );
-}
+import { Field, Input, Select } from "@/components/ui/input";
+import { useApp } from "@/lib/app";
+import { config, gnowebRealmUrl, liveConfigured } from "@/lib/config";
+import { listModels } from "@/lib/ollama";
+import { setPrefs, usePrefs } from "@/lib/settings";
 
 export function SettingsPage() {
-  const { settings, updateSettings, mode, refresh } = useFixTrace();
-  const [draft, setDraft] = useState<Settings>(settings);
-  const [gnoCheck, setGnoCheck] = useState<Check>({ state: "idle" });
-  const [aiCheck, setAiCheck] = useState<Check>({ state: "idle" });
-  const [gwCheck, setGwCheck] = useState<Check>({ state: "idle" });
-  useEffect(() => setDraft(settings), [settings]);
-
-  const setGno = (patch: Partial<Settings["gno"]>) => setDraft((d) => ({ ...d, gno: { ...d.gno, ...patch } }));
-  const dirty = JSON.stringify(draft) !== JSON.stringify(settings);
-
-  const testGno = async () => {
-    setGnoCheck({ state: "busy" });
-    try {
-      const c = new GnoClient({ ...draft.gno, txExplorer: config.gno.txExplorer, gasFee: config.gno.gasFee, gasWanted: config.gno.gasWanted });
-      const stats = JSON.parse(await c.qeval("Stats()")) as { equipment: number; records: number };
-      setGnoCheck({ state: "ok", message: `Realm reachable · ${stats.equipment} passports, ${stats.records} records` });
-    } catch (e) {
-      setGnoCheck({ state: "fail", message: errorMessage(e) });
-    }
-  };
-
-  const testAi = async () => {
-    setAiCheck({ state: "busy" });
-    const s: OllamaStatus = await checkOllama({ baseUrl: draft.ollamaUrl, model: draft.ollamaModel });
-    if (!s.available) setAiCheck({ state: "fail", message: `Not reachable (${s.error ?? "offline"}). Run "ollama serve".` });
-    else if (!s.modelInstalled) setAiCheck({ state: "fail", message: `Running, but run "ollama pull ${draft.ollamaModel}". Installed: ${s.models.join(", ") || "none"}` });
-    else setAiCheck({ state: "ok", message: `Ready · ${s.models.length} model(s) installed` });
-  };
-
-  const testGateway = async () => {
-    setGwCheck({ state: "busy" });
-    try {
-      const res = await fetch(new URL("/api/health", draft.gatewayUrl));
-      const body = (await res.json()) as { mode: string; connected: boolean; error?: string };
-      setGwCheck(body.connected ? { state: "ok", message: `Online · ${body.mode} mode` } : { state: "fail", message: body.error ?? "Adapter not connected" });
-    } catch {
-      setGwCheck({ state: "fail", message: 'Not reachable. Start it with "pnpm gateway".' });
-    }
-  };
+  const { mode, setMode, chain, account, adenaDetected } = useApp();
+  const prefs = usePrefs();
+  const [models, setModels] = useState<string[] | null>(null);
+  const [modelError, setModelError] = useState("");
+  const realmLink = gnowebRealmUrl();
 
   return (
-    <>
-      <PageHeader
-        title="Settings"
-        description="Choose where data lives and configure the AI and gateway services."
-        actions={
-          <Button
-            disabled={!dirty}
-            onClick={() => {
-              updateSettings(draft);
-              toast.success("Settings saved");
-            }}
-          >
-            Save changes
-          </Button>
-        }
-      />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Data mode</CardTitle>
-            <CardDescription>Currently using: {mode === "gno" ? `Gno.land (${settings.gno.chainId})` : "Demo ledger"}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
-            {(
+    <div className="max-w-3xl space-y-6">
+      <PageHeader title="Settings" />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Network</CardTitle>
+          <CardDescription>Set at build time by whoever deployed this site. Shown so you can check what you are signing against.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <KeyValue
+            items={[
+              ["Chain ID", <code key="c" className="font-mono">{config.chainId}</code>],
+              ["RPC", <code key="r" className="break-all font-mono text-xs">{config.rpcUrl}</code>],
+              ["Realm", liveConfigured ? <code key="p" className="break-all font-mono text-xs">{config.pkgPath}</code> : "Not configured"],
               [
-                ["demo", Cpu, "Demo ledger", "Runs entirely in this browser with a sample fleet and switchable demo identities. Same rules as the realm. Nothing is published."],
-                ["gno", Database, "Gno.land", "Reads from the FIXTRACE realm over RPC (public) and signs transactions with your Adena wallet."],
-              ] as const
-            ).map(([value, Icon, title, desc]) => (
-              <button
-                key={value}
-                onClick={() => setDraft((d) => ({ ...d, mode: value }))}
-                className={cn(
-                  "flex gap-3 rounded-xl border p-4 text-left transition-colors cursor-pointer",
-                  draft.mode === value ? "border-primary bg-primary-soft/40 ring-1 ring-primary" : "hover:bg-muted/40",
+                "RPC status",
+                chain.status === "ok"
+                  ? `Reachable · block ${chain.height}`
+                  : chain.status === "mismatch"
+                    ? `Wrong chain (${chain.chainId})`
+                    : chain.status === "unreachable"
+                      ? "Unreachable"
+                      : liveConfigured
+                        ? "Checking…"
+                        : "—",
+              ],
+              ["Wallet", adenaDetected === false ? "Adena not installed" : account ? <Address key="a" value={account.address} /> : "Not connected"],
+              ["Wallet network", account?.chainId ?? "—"],
+            ]}
+          />
+          {realmLink && (
+            <p className="text-sm">
+              Realm source and render:{" "}
+              <a href={realmLink} target="_blank" rel="noreferrer" className="text-primary underline">
+                {realmLink}
+              </a>
+            </p>
+          )}
+          <Field label="Data source" htmlFor="st-mode">
+            <Select id="st-mode" value={mode} onChange={(e) => setMode(e.target.value as "live" | "sample")}>
+              <option value="live" disabled={!liveConfigured}>
+                Live chain ({config.chainId})
+              </option>
+              <option value="sample">Sample data (read-only, not on-chain)</option>
+            </Select>
+          </Field>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Plain-language paraphrase (optional)</CardTitle>
+          <CardDescription>
+            Diagnostic explanations come from a fixed rule library and are labelled “Rule-based”. If you run{" "}
+            <a href="https://ollama.com" target="_blank" rel="noreferrer" className="underline">
+              Ollama
+            </a>{" "}
+            on your own computer, FIXTRACE can ask it to reword known explanations. Off by default.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" checked={prefs.ollamaEnabled} onChange={(e) => setPrefs({ ollamaEnabled: e.target.checked })} className="mt-0.5" />
+            <span>
+              Allow this page to send rule-based explanation text (never wallet data, files or unknown codes) to my Ollama server when I press
+              “Plain-language paraphrase”.
+            </span>
+          </label>
+          {prefs.ollamaEnabled && (
+            <>
+              <Field label="Ollama URL" htmlFor="st-ourl" hint="Usually http://localhost:11434. For a site not served from localhost, start Ollama with OLLAMA_ORIGINS set to this site's origin.">
+                <Input id="st-ourl" value={prefs.ollamaUrl} onChange={(e) => setPrefs({ ollamaUrl: e.target.value.trim() })} />
+              </Field>
+              <div className="flex flex-wrap items-end gap-2">
+                <Button
+                  variant="outline"
+                  onClick={async () => {
+                    setModelError("");
+                    try {
+                      setModels(await listModels(prefs.ollamaUrl));
+                    } catch (e) {
+                      setModels(null);
+                      setModelError(`Could not list models: ${(e as Error).message}. Is Ollama running and allowed for this origin?`);
+                    }
+                  }}
+                >
+                  Load installed models
+                </Button>
+                {models && (
+                  <Field label="Model" htmlFor="st-model" className="min-w-56">
+                    <Select id="st-model" value={prefs.ollamaModel} onChange={(e) => setPrefs({ ollamaModel: e.target.value })}>
+                      <option value="">Choose…</option>
+                      {models.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
                 )}
-              >
-                <Icon className="mt-0.5 size-5 shrink-0 text-primary" />
-                <span>
-                  <span className="block font-medium">{title}</span>
-                  <span className="mt-0.5 block text-sm text-muted-foreground">{desc}</span>
-                </span>
-              </button>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Gno.land network</CardTitle>
-            <CardDescription>
-              Deploy the realm with <code className="font-mono text-xs">pnpm deploy:contracts</code> and paste the package path below.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <Field label="Realm package path" htmlFor="st-pkg" hint="e.g. gno.land/r/<your-namespace>/fixtrace">
-              <Input id="st-pkg" value={draft.gno.pkgPath} onChange={(e) => setGno({ pkgPath: e.target.value })} placeholder="gno.land/r/…/fixtrace" className="font-mono" />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Chain ID" htmlFor="st-chain">
-                <Input id="st-chain" value={draft.gno.chainId} onChange={(e) => setGno({ chainId: e.target.value })} className="font-mono" />
-              </Field>
-              <Field label="gnoweb URL" htmlFor="st-web">
-                <Input id="st-web" value={draft.gno.webUrl} onChange={(e) => setGno({ webUrl: e.target.value })} className="font-mono" />
-              </Field>
-            </div>
-            <Field label="RPC endpoint" htmlFor="st-rpc">
-              <Input id="st-rpc" value={draft.gno.rpcUrl} onChange={(e) => setGno({ rpcUrl: e.target.value })} className="font-mono" />
-            </Field>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button variant="outline" onClick={() => void testGno()} disabled={!draft.gno.pkgPath}>
-                Test connection
-              </Button>
-              <CheckResult check={gnoCheck} />
-            </div>
-            <div className="flex flex-wrap gap-3 text-sm">
-              <a className="inline-flex items-center gap-1 text-primary hover:underline" href={config.adenaUrl} target="_blank" rel="noreferrer">
-                Get Adena <ExternalLink className="size-3" />
-              </a>
-              <a className="inline-flex items-center gap-1 text-primary hover:underline" href={config.faucetUrl} target="_blank" rel="noreferrer">
-                Testnet faucet <ExternalLink className="size-3" />
-              </a>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>AI diagnostics (Ollama)</CardTitle>
-              <CardDescription>Local and free. When unavailable, the built-in rules engine is used.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={draft.useOllama} onChange={(e) => setDraft((d) => ({ ...d, useOllama: e.target.checked }))} className="size-4 accent-[var(--color-primary)]" />
-                Use Ollama when available
-              </label>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Ollama URL" htmlFor="st-ollama">
-                  <Input id="st-ollama" value={draft.ollamaUrl} onChange={(e) => setDraft((d) => ({ ...d, ollamaUrl: e.target.value }))} className="font-mono" />
-                </Field>
-                <Field label="Model" htmlFor="st-model">
-                  <Input id="st-model" value={draft.ollamaModel} onChange={(e) => setDraft((d) => ({ ...d, ollamaModel: e.target.value }))} className="font-mono" />
-                </Field>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" onClick={() => void testAi()}>
-                  Test Ollama
-                </Button>
-                <CheckResult check={aiCheck} />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Data gateway</CardTitle>
-              <CardDescription>CAN/OBD-II bridge (simulator or ELM327 adapter).</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <Field label="Gateway URL" htmlFor="st-gw">
-                <Input id="st-gw" value={draft.gatewayUrl} onChange={(e) => setDraft((d) => ({ ...d, gatewayUrl: e.target.value }))} className="font-mono" />
-              </Field>
-              <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" onClick={() => void testGateway()}>
-                  Test gateway
-                </Button>
-                <CheckResult check={gwCheck} />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Reset</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  resetDemoLedger();
-                  refresh();
-                  toast.success("Demo ledger reset to the sample fleet");
-                }}
-              >
-                <RotateCcw /> Reset demo data
-              </Button>
-              <Button variant="ghost" onClick={() => setDraft(DEFAULT_SETTINGS)}>
-                Restore default settings
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </>
+              {models && models.length === 0 && <p className="text-sm text-muted-foreground">No models installed. Run “ollama pull &lt;model&gt;” first.</p>}
+              {modelError && <p className="text-sm text-destructive">{modelError}</p>}
+              {prefs.ollamaModel && <Notice tone="success">Using {prefs.ollamaModel}. Paraphrases are checked and discarded if they add codes, numbers, links or certainty.</Notice>}
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }

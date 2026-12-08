@@ -1,46 +1,55 @@
-import { config } from "./config";
+/** Per-browser preferences. Nothing here is secret or sent anywhere by default. */
+import { useSyncExternalStore } from "react";
 
-/** User-editable settings persisted in localStorage. */
-export interface Settings {
-  mode: "demo" | "gno";
-  gno: { chainId: string; rpcUrl: string; pkgPath: string; webUrl: string };
-  useOllama: boolean;
+export interface Prefs {
+  /** Explicit opt-in to paraphrase rule-based explanations with a local Ollama model. */
+  ollamaEnabled: boolean;
   ollamaUrl: string;
   ollamaModel: string;
-  gatewayUrl: string;
 }
 
-const KEY = "fixtrace.settings.v1";
+const KEY = "fixtrace.prefs.v2";
+export const DEFAULT_PREFS: Prefs = { ollamaEnabled: false, ollamaUrl: "http://localhost:11434", ollamaModel: "" };
 
-export const DEFAULT_SETTINGS: Settings = {
-  mode: config.defaultMode,
-  gno: {
-    chainId: config.gno.chainId,
-    rpcUrl: config.gno.rpcUrl,
-    pkgPath: config.gno.pkgPath,
-    webUrl: config.gno.webUrl,
-  },
-  useOllama: true,
-  ollamaUrl: config.ollama.url,
-  ollamaModel: config.ollama.model,
-  gatewayUrl: config.gatewayUrl,
-};
+let current: Prefs = load();
+const listeners = new Set<() => void>();
 
-export function loadSettings(): Settings {
+function load(): Prefs {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    const saved = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...saved, gno: { ...DEFAULT_SETTINGS.gno, ...saved.gno } };
+    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(KEY) : null;
+    if (!raw) return DEFAULT_PREFS;
+    const p = JSON.parse(raw) as Partial<Prefs>;
+    return {
+      ollamaEnabled: p.ollamaEnabled === true,
+      ollamaUrl: typeof p.ollamaUrl === "string" ? p.ollamaUrl : DEFAULT_PREFS.ollamaUrl,
+      ollamaModel: typeof p.ollamaModel === "string" ? p.ollamaModel : "",
+    };
   } catch {
-    return DEFAULT_SETTINGS;
+    return DEFAULT_PREFS;
   }
 }
 
-export function saveSettings(s: Settings) {
-  localStorage.setItem(KEY, JSON.stringify(s));
+export function getPrefs(): Prefs {
+  return current;
 }
 
-export function clearSettings() {
-  localStorage.removeItem(KEY);
+export function setPrefs(patch: Partial<Prefs>) {
+  current = { ...current, ...patch };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(current));
+  } catch {
+    // storage unavailable (private mode): keep in memory only
+  }
+  listeners.forEach((l) => l());
+}
+
+export function usePrefs(): Prefs {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => current,
+    () => DEFAULT_PREFS,
+  );
 }

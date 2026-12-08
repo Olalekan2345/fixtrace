@@ -11,8 +11,6 @@ export default defineConfig({
     alias: {
       "@": r("./src"),
       "@fixtrace/shared": r("../../packages/shared/src/index.ts"),
-      "@fixtrace/ai": r("../../apps/ai/src/index.ts"),
-      "@fixtrace/gateway": r("../../apps/gateway/src/browser.ts"),
     },
   },
   server: { port: 5173, host: true },

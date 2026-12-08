@@ -5,9 +5,7 @@
     "types": ["vite/client"],
     "paths": {
       "@/*": ["./src/*"],
-      "@fixtrace/shared": ["../../packages/shared/src/index.ts"],
-      "@fixtrace/ai": ["../../apps/ai/src/index.ts"],
-      "@fixtrace/gateway": ["../../apps/gateway/src/browser.ts"]
+      "@fixtrace/shared": ["../../packages/shared/src/index.ts"]
     }
   },
   "include": ["src", "vite.config.ts"],
