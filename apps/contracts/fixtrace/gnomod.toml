@@ -1,0 +1,4 @@
+# Local package path used by gnodev. scripts/deploy.sh rewrites the module
+# path to gno.land/r/<your-namespace>/fixtrace when deploying to a testnet.
+module = "gno.land/r/dev/fixtrace"
+gno = "0.9"

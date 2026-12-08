@@ -1,0 +1,9 @@
+{
+  "name": "@fixtrace/ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DTC interpretation - local Ollama with rule-based fallback",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}
