@@ -91,3 +91,24 @@ Nothing here claims a deployment or test passed without the command output.
      submit is rejected by the realm and the UI shows "The realm rejected the transaction: … not
      the owner or an authorised technician"; no service event exists afterwards.
 - After the run: `Stats()` → `{"assets":3,"events":10}`, chain height 26.
+
+### Deploy and smoke scripts (tested on gnodev, not yet on Onyx)
+- `scripts/deploy.sh` stages via `stage-gno.sh` and runs `gnokey maketx addpkg` for
+  `gno.land/p/<addr>/fxproof` then `gno.land/r/<addr>/fixtrace`. `DRY_RUN=1` uses `-simulate only`.
+- On gnodev with the dev key (namespace `g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5`):
+  - proof: OK, height 27, gas used 12,537,830, storage 16,107 bytes (fee 1,610,700 ugnot),
+    tx `in/qfPWasx0k15hDwzE8R06pWPR/ICwYDOaJIpH5Sck=`
+  - realm: OK, height 29, gas used 52,958,618, storage 68,369 bytes (fee 6,836,900 ugnot),
+    tx `kTYIp1/d74vTDcdkT9ODGz9sn4YsqUxU+qelM2mO40M=`
+  - node reported gas price 1 ugnot / 1000 gas → default `-gas-fee` lowered to 1,000,000 ugnot.
+- `scripts/smoke.sh <realm> <rpc>` (read-only): Stats, Render home, GetAsset(null), ListAssets → all ok
+  on both `gno.land/r/dev/fixtrace` and the freshly deployed namespaced realm.
+
+### Lint and CI
+- ESLint 10 + typescript-eslint. TypeScript 7 ships no API, so per the TS 7.0 announcement the web
+  package aliases `typescript` → `@typescript/typescript6` (for typescript-eslint) and
+  `@typescript/native` → `typescript@^7.0.2` (`tsc` stays 7.0.2). `pnpm lint` → 0 problems.
+- `pnpm typecheck` OK, `pnpm test` 51 passed, `pnpm build` OK.
+- `.github/workflows/ci.yml`: web (typecheck, lint, unit, build, Playwright mock on preinstalled
+  Chrome), gateway (Python 3.12 unittest), gno (Go 1.25.9, gno v1.8.1 built from source,
+  `scripts/gno-test.sh`). Not yet run on GitHub (no remote exists yet).

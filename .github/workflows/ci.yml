@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web (typecheck, lint, unit, build, e2e mock)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      # Playwright uses the Google Chrome already installed on ubuntu-latest (channel "chrome").
+      - run: pnpm test:e2e
+        env:
+          CI: "1"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: apps/web/test-results
+          retention-days: 7
+
+  gateway:
+    name: Gateway (Python stdlib)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s gateway -v
+
+  gno:
+    name: Gno realm and package tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Same toolchain as the Onyx testnet: gno v1.8.1 (its go.mod requires Go 1.25.9).
+      # Cloned outside the workspace so its examples/ never shadow our packages.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.9"
+          cache: false
+      - name: Build gno v1.8.1
+        run: |
+          git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno "$RUNNER_TEMP/gno"
+          cd "$RUNNER_TEMP/gno" && go install ./gnovm/cmd/gno
+          echo "GNOROOT=$RUNNER_TEMP/gno" >> "$GITHUB_ENV"
+      - name: Test and lint
+        run: bash scripts/gno-test.sh

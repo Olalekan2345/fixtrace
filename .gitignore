@@ -6,6 +6,8 @@ dist
 *.log
 coverage
 .DS_Store
-apps/contracts/.build
 .gnodeps
 .gnobuild
+apps/web/test-results
+apps/web/playwright-report
+.env.*.local

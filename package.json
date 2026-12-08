@@ -8,21 +8,19 @@
   "engines": {
     "node": ">=20"
   },
-  "workspaces": [
-    "apps/web",
-    "packages/shared"
-  ],
   "scripts": {
-    "dev": "npm run dev -w @fixtrace/web",
-    "build": "npm run build -w @fixtrace/web",
-    "preview": "npm run preview -w @fixtrace/web",
-    "typecheck": "tsc -p tsconfig.json && npm run typecheck -w @fixtrace/web",
-    "lint": "npm run lint -w @fixtrace/web",
+    "dev": "pnpm --filter @fixtrace/web dev",
+    "build": "pnpm --filter @fixtrace/web build",
+    "preview": "pnpm --filter @fixtrace/web preview",
+    "typecheck": "tsc -p tsconfig.json && pnpm --filter @fixtrace/web typecheck",
+    "lint": "pnpm --filter @fixtrace/web lint",
     "test": "vitest run",
-    "test:e2e": "npm run test:e2e -w @fixtrace/web",
+    "test:e2e": "pnpm --filter @fixtrace/web test:e2e",
     "test:gateway": "python -m unittest discover -s gateway -v",
     "test:gno": "bash scripts/gno-test.sh",
-    "gnodev": "bash scripts/gnodev.sh"
+    "gnodev": "bash scripts/gnodev.sh",
+    "smoke": "bash scripts/smoke.sh",
+    "deploy": "bash scripts/deploy.sh"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

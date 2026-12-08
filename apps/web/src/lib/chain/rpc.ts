@@ -161,6 +161,7 @@ export class GnoRpc {
 
 /** Go string literal for building qeval expressions from user input. */
 export function goString(s: string): string {
+  // eslint-disable-next-line no-control-regex -- rejecting control characters is the point of this check
   if (/[\u0000-\u001f\u007f]/.test(s)) throw new RpcError("Control characters are not allowed in query arguments", "decode");
   return JSON.stringify(s);
 }
