@@ -307,3 +307,20 @@ describe("proof labels and summary", () => {
     ]);
   });
 });
+
+describe("gateway parity (files written by gateway/fixtrace_gateway.py)", () => {
+  it("parses the Python-generated samples and hashes the same bytes", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { createHash } = await import("node:crypto");
+    const root = new URL("../../../samples/", import.meta.url);
+    for (const name of ["vehicle-obd-simulated.json", "vehicle-obd-simulated.csv", "generator-j1939-simulated.json"]) {
+      const bytes = new Uint8Array(readFileSync(new URL(name, root)));
+      const r = await parseDiagnosticReport(bytes, { now: NOW });
+      expect(r.report.simulated).toBe(true);
+      expect(r.digest).toBe(createHash("sha256").update(bytes).digest("hex"));
+    }
+    const json = await parseDiagnosticReport(new Uint8Array(readFileSync(new URL("vehicle-obd-simulated.json", root))), { now: NOW });
+    const csv = await parseDiagnosticReport(new Uint8Array(readFileSync(new URL("vehicle-obd-simulated.csv", root))), { now: NOW });
+    expect(csv.report).toEqual(json.report);
+  });
+});

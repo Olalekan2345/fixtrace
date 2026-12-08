@@ -1,0 +1,7 @@
+# SYNTHETIC capture for format testing only - not read from a real vehicle.
+# Shape of an ELM327 session (headers off) answering the "03" request on CAN.
+03
+SEARCHING...
+43 02 04 20 01 71
+43 00
+>

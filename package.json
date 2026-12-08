@@ -3,31 +3,29 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "FIXTRACE - decentralized, AI-powered equipment passport and maintenance verification on Gno.land",
+  "description": "FIXTRACE - append-only equipment passports for vehicles and generators on Gno.land",
   "packageManager": "pnpm@9.15.4",
   "engines": {
     "node": ">=20"
   },
   "workspaces": [
     "apps/web",
-    "apps/gateway",
-    "apps/ai",
     "packages/shared"
   ],
   "scripts": {
     "dev": "npm run dev -w @fixtrace/web",
-    "dev:all": "concurrently -n web,gateway -c green,cyan \"npm run dev -w @fixtrace/web\" \"npm run dev -w @fixtrace/gateway\"",
-    "gateway": "npm run dev -w @fixtrace/gateway",
     "build": "npm run build -w @fixtrace/web",
     "preview": "npm run preview -w @fixtrace/web",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck -w @fixtrace/web",
+    "lint": "npm run lint -w @fixtrace/web",
     "test": "vitest run",
-    "seed": "bash scripts/seed-data.sh",
-    "deploy:contracts": "bash scripts/deploy.sh"
+    "test:e2e": "npm run test:e2e -w @fixtrace/web",
+    "test:gateway": "python -m unittest discover -s gateway -v",
+    "test:gno": "bash scripts/gno-test.sh",
+    "gnodev": "bash scripts/gnodev.sh"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "concurrently": "^10.1.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

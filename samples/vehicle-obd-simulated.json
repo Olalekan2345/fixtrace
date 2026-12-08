@@ -1,0 +1,123 @@
+{
+  "schema": "fixtrace.diagnostic-report/v1",
+  "simulated": true,
+  "assetId": "SAMPLE-HILUX",
+  "generatedAt": "2026-12-01T09:30:00Z",
+  "source": {
+    "tool": "fixtrace-gateway-sim",
+    "version": "1.0.0",
+    "protocol": "OBD-II"
+  },
+  "meter": {
+    "value": 84210,
+    "unit": "km"
+  },
+  "codes": [
+    {
+      "code": "P0171",
+      "status": "stored"
+    },
+    {
+      "code": "P0442",
+      "status": "stored"
+    }
+  ],
+  "readings": [
+    {
+      "t": "2026-12-01T09:29:05Z",
+      "rpm": 807,
+      "coolantC": 72,
+      "batteryV": 13.83,
+      "speedKph": 0,
+      "loadPct": 28
+    },
+    {
+      "t": "2026-12-01T09:29:10Z",
+      "rpm": 817,
+      "coolantC": 73,
+      "batteryV": 13.79,
+      "speedKph": 0,
+      "loadPct": 32
+    },
+    {
+      "t": "2026-12-01T09:29:15Z",
+      "rpm": 818,
+      "coolantC": 75,
+      "batteryV": 13.89,
+      "speedKph": 0,
+      "loadPct": 23
+    },
+    {
+      "t": "2026-12-01T09:29:20Z",
+      "rpm": 794,
+      "coolantC": 76,
+      "batteryV": 14.2,
+      "speedKph": 0,
+      "loadPct": 42
+    },
+    {
+      "t": "2026-12-01T09:29:25Z",
+      "rpm": 774,
+      "coolantC": 78,
+      "batteryV": 14.05,
+      "speedKph": 0,
+      "loadPct": 20
+    },
+    {
+      "t": "2026-12-01T09:29:30Z",
+      "rpm": 765,
+      "coolantC": 81,
+      "batteryV": 13.84,
+      "speedKph": 0,
+      "loadPct": 18
+    },
+    {
+      "t": "2026-12-01T09:29:35Z",
+      "rpm": 2181,
+      "coolantC": 82,
+      "batteryV": 13.82,
+      "speedKph": 51,
+      "loadPct": 39
+    },
+    {
+      "t": "2026-12-01T09:29:40Z",
+      "rpm": 1933,
+      "coolantC": 85,
+      "batteryV": 13.68,
+      "speedKph": 43,
+      "loadPct": 19
+    },
+    {
+      "t": "2026-12-01T09:29:45Z",
+      "rpm": 2206,
+      "coolantC": 88,
+      "batteryV": 14.09,
+      "speedKph": 30,
+      "loadPct": 34
+    },
+    {
+      "t": "2026-12-01T09:29:50Z",
+      "rpm": 2362,
+      "coolantC": 90,
+      "batteryV": 13.73,
+      "speedKph": 41,
+      "loadPct": 22
+    },
+    {
+      "t": "2026-12-01T09:29:55Z",
+      "rpm": 2201,
+      "coolantC": 91,
+      "batteryV": 13.94,
+      "speedKph": 33,
+      "loadPct": 17
+    },
+    {
+      "t": "2026-12-01T09:30:00Z",
+      "rpm": 2069,
+      "coolantC": 94,
+      "batteryV": 14.08,
+      "speedKph": 51,
+      "loadPct": 25
+    }
+  ]
+}

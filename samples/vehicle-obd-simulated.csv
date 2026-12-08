@@ -1,0 +1,13 @@
+schema,simulated,asset_id,generated_at,tool,tool_version,protocol,meter,meter_unit,t,rpm,coolant_c,battery_v,speed_kph,load_pct,oil_pressure_kpa,codes
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:29:05Z,807,72,13.83,0,28,,P0171;P0442
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:29:10Z,817,73,13.79,0,32,,P0171;P0442
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:29:15Z,818,75,13.89,0,23,,P0171;P0442
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:29:20Z,794,76,14.2,0,42,,P0171;P0442
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:29:25Z,774,78,14.05,0,20,,P0171;P0442
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:29:30Z,765,81,13.84,0,18,,P0171;P0442
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:29:35Z,2181,82,13.82,51,39,,P0171;P0442
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:29:40Z,1933,85,13.68,43,19,,P0171;P0442
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:29:45Z,2206,88,14.09,30,34,,P0171;P0442
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:29:50Z,2362,90,13.73,41,22,,P0171;P0442
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:29:55Z,2201,91,13.94,33,17,,P0171;P0442
+fixtrace.diagnostic-report/v1,true,SAMPLE-HILUX,2026-12-01T09:30:00Z,fixtrace-gateway-sim,1.0.0,OBD-II,84210,km,2026-12-01T09:30:00Z,2069,94,14.08,51,25,,P0171;P0442

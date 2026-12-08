@@ -1,5 +1,3 @@
 packages:
   - "apps/web"
-  - "apps/gateway"
-  - "apps/ai"
   - "packages/shared"

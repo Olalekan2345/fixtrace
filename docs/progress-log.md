@@ -53,3 +53,12 @@ Nothing here claims a deployment or test passed without the command output.
 - `gno.land/r/sys/names.IsEnabled()` → `true`: deploy under the deployer's address namespace
   (`gno.land/r/<g1 address>/fixtrace`, `gno.land/p/<g1 address>/fxproof`).
 - `gno.land/r/sys/cla` renders "CLA enforcement is currently DISABLED".
+
+### Python gateway (stdlib only)
+- `gateway/fixtrace_gateway.py`: `simulate` (deterministic, always `"simulated": true`),
+  `validate`, `hash`, `canonical`, `elm327` (decodes a saved ELM327 mode 03 capture; no adapter I/O).
+- `python -m unittest discover -s gateway` → 15 tests OK (includes the shared hash vectors).
+- `samples/`: simulated JSON/CSV reports and a synthetic ELM327 capture, all labelled.
+- Vitest parity test: TS parser accepts the Python-written samples, JSON and CSV parse to the
+  same report, digests equal Node `crypto` SHA-256 → 32 tests passed.
+- Removed the prototype `apps/gateway` and `apps/ai` packages.

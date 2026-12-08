@@ -1,0 +1,119 @@
+{
+  "schema": "fixtrace.diagnostic-report/v1",
+  "simulated": true,
+  "assetId": "SAMPLE-GEN-01",
+  "generatedAt": "2026-12-02T14:00:00Z",
+  "source": {
+    "tool": "fixtrace-gateway-sim",
+    "version": "1.0.0",
+    "protocol": "J1939"
+  },
+  "meter": {
+    "value": 1240,
+    "unit": "hours"
+  },
+  "codes": [
+    {
+      "code": "SPN110-FMI0",
+      "status": "stored"
+    }
+  ],
+  "readings": [
+    {
+      "t": "2026-12-02T13:59:05Z",
+      "rpm": 1506,
+      "coolantC": 85,
+      "batteryV": 27.91,
+      "loadPct": 76,
+      "oilPressureKpa": 324
+    },
+    {
+      "t": "2026-12-02T13:59:10Z",
+      "rpm": 1502,
+      "coolantC": 86,
+      "batteryV": 27.29,
+      "loadPct": 78,
+      "oilPressureKpa": 343
+    },
+    {
+      "t": "2026-12-02T13:59:15Z",
+      "rpm": 1495,
+      "coolantC": 84,
+      "batteryV": 27.3,
+      "loadPct": 42,
+      "oilPressureKpa": 305
+    },
+    {
+      "t": "2026-12-02T13:59:20Z",
+      "rpm": 1500,
+      "coolantC": 85,
+      "batteryV": 27.33,
+      "loadPct": 52,
+      "oilPressureKpa": 317
+    },
+    {
+      "t": "2026-12-02T13:59:25Z",
+      "rpm": 1504,
+      "coolantC": 82,
+      "batteryV": 27.24,
+      "loadPct": 35,
+      "oilPressureKpa": 335
+    },
+    {
+      "t": "2026-12-02T13:59:30Z",
+      "rpm": 1506,
+      "coolantC": 88,
+      "batteryV": 26.91,
+      "loadPct": 40,
+      "oilPressureKpa": 319
+    },
+    {
+      "t": "2026-12-02T13:59:35Z",
+      "rpm": 1503,
+      "coolantC": 82,
+      "batteryV": 27.51,
+      "loadPct": 46,
+      "oilPressureKpa": 304
+    },
+    {
+      "t": "2026-12-02T13:59:40Z",
+      "rpm": 1502,
+      "coolantC": 98,
+      "batteryV": 27.4,
+      "loadPct": 58,
+      "oilPressureKpa": 308
+    },
+    {
+      "t": "2026-12-02T13:59:45Z",
+      "rpm": 1496,
+      "coolantC": 100,
+      "batteryV": 27.85,
+      "loadPct": 65,
+      "oilPressureKpa": 326
+    },
+    {
+      "t": "2026-12-02T13:59:50Z",
+      "rpm": 1496,
+      "coolantC": 102,
+      "batteryV": 27.08,
+      "loadPct": 58,
+      "oilPressureKpa": 328
+    },
+    {
+      "t": "2026-12-02T13:59:55Z",
+      "rpm": 1504,
+      "coolantC": 98,
+      "batteryV": 27.6,
+      "loadPct": 42,
+      "oilPressureKpa": 323
+    },
+    {
+      "t": "2026-12-02T14:00:00Z",
+      "rpm": 1501,
+      "coolantC": 99,
+      "batteryV": 27.97,
+      "loadPct": 40,
+      "oilPressureKpa": 303
+    }
+  ]
+}

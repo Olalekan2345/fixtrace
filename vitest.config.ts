@@ -7,13 +7,11 @@ export default defineConfig({
   resolve: {
     alias: {
       "@fixtrace/shared": r("./packages/shared/src/index.ts"),
-      "@fixtrace/ai": r("./apps/ai/src/index.ts"),
-      "@fixtrace/gateway": r("./apps/gateway/src/browser.ts"),
       "@": r("./apps/web/src"),
     },
   },
   test: {
-    include: ["packages/**/*.test.ts", "apps/**/*.test.ts"],
+    include: ["packages/**/*.test.ts", "apps/web/src/**/*.test.ts"],
     exclude: ["**/node_modules/**", "**/dist/**"],
     environment: "node",
   },

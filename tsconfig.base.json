@@ -16,9 +16,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "paths": {
-      "@fixtrace/shared": ["./packages/shared/src/index.ts"],
-      "@fixtrace/ai": ["./apps/ai/src/index.ts"],
-      "@fixtrace/gateway": ["./apps/gateway/src/browser.ts"]
+      "@fixtrace/shared": ["./packages/shared/src/index.ts"]
     }
   }
 }
