@@ -4,6 +4,7 @@ import { AppLayout, PublicLayout } from "@/components/Layout";
 import { EmptyState } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { AppProvider } from "@/lib/app";
+import { LandingLayout } from "@/components/landing/LandingLayout";
 import { LandingPage } from "@/pages/Landing";
 
 function page<K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) {
@@ -19,6 +20,7 @@ const ImportPage = page(() => import("@/pages/Import"), "ImportPage");
 const VerifyPage = page(() => import("@/pages/Verify"), "VerifyPage");
 const SettingsPage = page(() => import("@/pages/Settings"), "SettingsPage");
 const HelpPage = page(() => import("@/pages/Help"), "HelpPage");
+const CreditsPage = page(() => import("@/pages/Credits"), "CreditsPage");
 
 function NotFound() {
   return (
@@ -38,8 +40,11 @@ export default function App({ rpcFetch }: { rpcFetch?: typeof fetch }) {
     <AppProvider rpcFetch={rpcFetch}>
       <BrowserRouter>
         <Routes>
-          <Route element={<PublicLayout />}>
+          <Route element={<LandingLayout />}>
             <Route index element={<LandingPage />} />
+            <Route path="credits" element={<CreditsPage />} />
+          </Route>
+          <Route element={<PublicLayout />}>
             <Route path="verify" element={<VerifyPage />} />
             <Route path="verify/:id" element={<VerifyPage />} />
             <Route path="help" element={<HelpPage />} />
