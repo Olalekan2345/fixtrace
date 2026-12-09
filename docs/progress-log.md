@@ -124,3 +124,16 @@ Nothing here claims a deployment or test passed without the command output.
   report. All relative links resolve. LICENSE: Apache-2.0.
 - Re-run before commit: `scripts/gno-test.sh` exit 0 (22 tests), gateway 15 OK,
   `pnpm audit --prod` → no known vulnerabilities. CI now runs the audit too.
+
+## 2026-12-09: Published (owner approved: "go ahead and run everything")
+
+- Git history re-authored to `Olalekan2345 <126165695+Olalekan2345@users.noreply.github.com>`, the
+  owner's request ("make only me the contributor"). Public repo <https://github.com/Olalekan2345/fixtrace>.
+  First CI run: success (Playwright 12 passed).
+- Dedicated deploy key `g18xq3xhtn8l2x2sx0eerlaptkk8yy4vhfhq8r32`. Its backup was written to the
+  owner's home folder and never displayed. The owner funded it with 300 GNOT from the Onyx faucet.
+- onyx-1: proof at height 1,732,400, realm at height 1,732,402, both `success:true`. Smoke 4/4,
+  gnoweb renders, GnoScan pages verified in Chrome. Cost 10.4476 GNOT. Full table in release-report.md.
+- `smoke.sh` now waits up to 60 s for a lagging RPC node to see a freshly deployed package.
+- Vercel production <https://fixtrace-gamma.vercel.app>: live counts read from onyx-1 in Chrome.
+  `VITE_TX_EXPLORER_TEMPLATE` set to the GnoScan format after verifying two real links.

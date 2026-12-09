@@ -70,8 +70,9 @@ This publishes code under your address. Run it only when you mean to publish.
    ```bash
    GNO_KEY=mykey scripts/deploy.sh
    ```
-   This publishes `gno.land/p/<addr>/fxproof`, then `gno.land/r/<addr>/fixtrace`. On gnodev the
-   two packages used 12.5M and 53.0M gas and 16 KB and 68 KB of storage (see the progress log).
+   This publishes `gno.land/p/<addr>/fxproof`, then `gno.land/r/<addr>/fixtrace`. On onyx-1 the
+   two packages used 11.4M and 45.2M gas, and the whole deploy cost 10.45 GNOT: 2 GNOT in fees
+   plus 8.45 GNOT of storage deposit for 16 KB and 68 KB (see the release report).
    The defaults are `-gas-wanted 200000000`, `-gas-fee 1000000ugnot` and
    `-max-deposit 100000000ugnot`. Override them with `GNO_GAS_WANTED`, `GNO_GAS_FEE` and
    `GNO_MAX_DEPOSIT`.

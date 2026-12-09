@@ -22,8 +22,15 @@ print(base64.b64decode(r["Data"] or "").decode())'
 
 fail=0
 check() { # name expr expected-substring
-  local out; if out="$(qeval "$2")" && grep -qF -- "$3" <<<"$out"; then echo "ok   $1: ${out:0:120}"; else echo "FAIL $1: ${out:0:300}"; fail=1; fi
+  local out; out="$(qeval "$2")"
+  if grep -qF -- "$3" <<<"$out"; then echo "ok   $1: ${out:0:120}"; else echo "FAIL $1: ${out:0:300}"; fail=1; fi
 }
+# Right after a deploy, a load-balanced RPC node may not have the new block yet: wait up to ~60 s.
+for try in 1 2 3 4 5 6 7; do
+  out="$(qeval 'Stats()')" || true
+  grep -q "package not found" <<<"$out" || break
+  [ "$try" = 7 ] || { echo "waiting for the RPC to see $PKG ($try/6)"; sleep 10; }
+done
 echo "realm $PKG @ $RPC"
 check "Stats"       'Stats()'                  '\"assets\":'
 check "Render home" 'Render("")'               'FIXTRACE'

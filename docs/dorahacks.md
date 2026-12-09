@@ -1,7 +1,5 @@
 # DoraHacks submission text
 
-> Fill the bracketed links only with real, working URLs after deployment.
-
 **Name:** FIXTRACE
 
 **One-liner:** Append-only service and diagnostic history for vehicles and generators, readable by
@@ -40,11 +38,11 @@ A passport shows who signed what, when, and whether the owner agreed. It is not 
 roadworthiness, true mileage, or that work physically happened.
 
 ## Links
-- Repository: [repo URL]
-- Realm on onyx-1: `gno.land/r/[deployer address]/fixtrace`, gnoweb: [URL]
-- Web app: [URL]
-- Demo video: [URL]
-- Deployment transactions: see `docs/release-report.md`
+- Repository: https://github.com/Olalekan2345/fixtrace
+- Web app: https://fixtrace-gamma.vercel.app
+- Realm on onyx-1: `gno.land/r/g18xq3xhtn8l2x2sx0eerlaptkk8yy4vhfhq8r32/fixtrace`, gnoweb: https://onyx.testnets.gno.land/r/g18xq3xhtn8l2x2sx0eerlaptkk8yy4vhfhq8r32/fixtrace
+- Deployment transactions (GnoScan): realm https://gnoscan.io/transactions/details?txhash=okhzgFzizID8a9YSslcZ8YwctVl3XBiM2qucqAjjpAc%3D&chainId=onyx-1 · proof package https://gnoscan.io/transactions/details?txhash=3Nw5j6inFqjqwrqe5pjqJxGJqQa%2BUq52BStXiYLuaaE%3D&chainId=onyx-1
+- Demo video: [add the link after recording]
 
 ## Built with
 Gno v1.8.1, Adena, React and Vite, zod, Playwright, Python 3 standard library.

@@ -16,9 +16,10 @@ against the SHA-256 digest recorded on chain.
 
 | | |
 |---|---|
-| Testnet realm | _not deployed yet_: `gno.land/r/<deployer address>/fixtrace` on `onyx-1` once published |
-| Web app | _not deployed yet_ |
-| Status | Realm, web app, gateway and tests run locally; see [docs/progress-log.md](docs/progress-log.md) |
+| Web app | **<https://fixtrace-gamma.vercel.app>** |
+| Realm (onyx-1) | [`gno.land/r/g18xq3xhtn8l2x2sx0eerlaptkk8yy4vhfhq8r32/fixtrace`](https://onyx.testnets.gno.land/r/g18xq3xhtn8l2x2sx0eerlaptkk8yy4vhfhq8r32/fixtrace) · deploy tx on [GnoScan](https://gnoscan.io/transactions/details?txhash=okhzgFzizID8a9YSslcZ8YwctVl3XBiM2qucqAjjpAc%3D&chainId=onyx-1) |
+| Proof package | [`gno.land/p/g18xq3xhtn8l2x2sx0eerlaptkk8yy4vhfhq8r32/fxproof`](https://onyx.testnets.gno.land/p/g18xq3xhtn8l2x2sx0eerlaptkk8yy4vhfhq8r32/fxproof) · deploy tx on [GnoScan](https://gnoscan.io/transactions/details?txhash=3Nw5j6inFqjqwrqe5pjqJxGJqQa%2BUq52BStXiYLuaaE%3D&chainId=onyx-1) |
+| Evidence | [docs/release-report.md](docs/release-report.md) |
 
 ## What is in the box
 

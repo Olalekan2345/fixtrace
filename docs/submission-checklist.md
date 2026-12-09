@@ -12,17 +12,17 @@ Tick an item only with evidence (a command output, URL or hash) recorded in
 - [x] Typecheck, lint, build and audit pass
 - [x] Playwright mock suite passes
 - [x] Playwright against gnodev passes (real signed transactions)
-- [ ] CI green on GitHub (needs the public repo)
+- [x] CI green on GitHub
 
 ## Publishing (each needs the owner's explicit approval)
-- [ ] Public GitHub repository created and pushed
-- [ ] Testnet key funded from the faucet (free tokens)
-- [ ] `DRY_RUN=1 scripts/deploy.sh` on onyx-1 reviewed
-- [ ] `scripts/deploy.sh` on onyx-1: both package transactions OK, hashes recorded
-- [ ] `scripts/smoke.sh` on onyx-1 passes
-- [ ] Vercel (free tier) project with the Onyx `VITE_*` values; deployed URL loads
+- [x] Public GitHub repository created and pushed
+- [x] Testnet key funded from the faucet (free tokens)
+- [x] `DRY_RUN=1 scripts/deploy.sh` on onyx-1 reviewed
+- [x] `scripts/deploy.sh` on onyx-1: both package transactions OK, hashes recorded
+- [x] `scripts/smoke.sh` on onyx-1 passes
+- [x] Vercel (free tier) project with the Onyx `VITE_*` values; deployed URL loads
 - [ ] Live smoke through the deployed app with Adena: register, grant, technician record, review, verify page
-- [ ] Explorer and gnoweb links opened and checked to work, then added to the README
+- [x] Explorer and gnoweb links opened and checked to work, then added to the README
 
 ## Content
 - [x] README, setup, architecture, API, threat model, known limitations, retention plan, testing
@@ -31,9 +31,9 @@ Tick an item only with evidence (a command output, URL or hash) recorded in
 - [x] DoraHacks text drafted ([dorahacks.md](dorahacks.md)); links to fill after deployment
 - [x] Samples labelled as simulated or synthetic
 - [x] Brand assets in `assets/`
-- [ ] Release report completed with the deployment evidence
+- [x] Release report completed with the deployment evidence
 
 ## Final review
-- [ ] No secrets in the repo: `git grep -nE "mnemonic|PRIVATE KEY|password="` reviewed
+- [x] No secrets in the repo: `git grep -nE "mnemonic|PRIVATE KEY|password="` reviewed
 - [ ] No placeholder links left in README or the DoraHacks text
 - [ ] No claim in any text that is not backed by evidence
