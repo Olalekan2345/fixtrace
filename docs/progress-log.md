@@ -137,3 +137,12 @@ Nothing here claims a deployment or test passed without the command output.
 - `smoke.sh` now waits up to 60 s for a lagging RPC node to see a freshly deployed package.
 - Vercel production <https://fixtrace-gamma.vercel.app>: live counts read from onyx-1 in Chrome.
   `VITE_TX_EXPLORER_TEMPLATE` set to the GnoScan format after verifying two real links.
+
+## 2026-12-09: Demo video
+
+- Sent 250 GNOT to the owner's wallet `g1shpezfkchk5mxjtq8q5mfycw5elclrd39hzpv5` (height 1,733,049), as asked.
+- Owner approved funding two demo keys (6 and 2 GNOT). A scripted walkthrough on onyx-1 registered
+  `FX-03K13M44RT` and ran grant, technician service, owner confirm and a simulated diagnostic
+  (heights 1,734,074 to 1,734,127). Hashes in release-report.md.
+- Video: 1:59.9, 1080p30, narrated with the CC0 Piper voice `en_US-joe-medium`. Block waits are
+  shortened and labelled "sped up". Costs on the closing card are measured balances, not estimates.

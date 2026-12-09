@@ -27,7 +27,8 @@ Tick an item only with evidence (a command output, URL or hash) recorded in
 ## Content
 - [x] README, setup, architecture, API, threat model, known limitations, retention plan, testing
 - [x] Demo script and recording checklist
-- [ ] Demo video recorded and uploaded (by the team)
+- [x] Demo video recorded (FIXTRACE-demo.mp4, 1:59.9)
+- [ ] Demo video uploaded and linked in dorahacks.md and the README
 - [x] DoraHacks text drafted ([dorahacks.md](dorahacks.md)); links to fill after deployment
 - [x] Samples labelled as simulated or synthetic
 - [x] Brand assets in `assets/`

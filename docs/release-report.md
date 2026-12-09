@@ -1,8 +1,8 @@
 # Release report
 
 Status on 2026-12-09: **published.** Repository public, CI green, realm deployed on onyx-1 and the
-web app live on Vercel. Each step was approved by the project owner. The live walkthrough with
-Adena and the demo video remain (see the end).
+web app live on Vercel. Each step was approved by the project owner. A demo walkthrough is
+recorded on onyx-1 and the demo video is made; uploading it and an Adena walkthrough remain (see the end).
 
 ## Verified locally (Windows 11, Node 22, Python 3.12.10, Go 1.27.4, gno v1.8.1 `296f29a`)
 
@@ -49,8 +49,27 @@ Deployer `g18xq3xhtn8l2x2sx0eerlaptkk8yy4vhfhq8r32` (a dedicated testnet key), f
 - In Chrome: the landing page reads "Read from onyx-1 just now: 0 passports, 0 recorded events.",
   there is no sample banner, and `/verify/FX-0000000000` says the ID is not registered on this chain.
 
+## Demo walkthrough on onyx-1 (2026-12-09, recorded for the demo video)
+Signed by two demo keys made for the recording (owner `g13zmptd3s97a0j6wt5a2jtdmfzfmv38rentmd30`, technician
+`g1e739ru84tvxtgky0yewuzfp4myp0equfxmaaey`), funded with 6 and 2 GNOT from the deploy key at the owner's
+request. The recording harness replaces Adena with a shim that signs with `gnokey`, and the video says so
+on screen. Asset `FX-03K13M44RT`:
+
+| Call | Signer | Height | Gas used | Tx hash |
+|---|---|---|---|---|
+| RegisterAsset | owner | 1,734,074 | 9,656,169 | `lRRK/lfS9ANAs2qvZBLbtL74g3F4fFS4EVQYte398r4=` |
+| GrantTechnician | owner | 1,734,084 | 8,603,372 | `QP6W20GORpwDlbNGlZQlMciNN29wkM0SHWzYkintfu8=` |
+| SubmitService | technician | 1,734,095 | 11,249,216 | `HR5ZTXYcfIu6Y0tAv7zhkhpT/qzpJYVJ1bvQ7u41HJ0=` |
+| ReviewService (confirm) | owner | 1,734,116 | 9,991,030 | `OmUQFBagsAfGJhO42ADTBmVEKjehug/goUKsaGPANWI=` |
+| SubmitDiagnostic (simulated report) | owner | 1,734,127 | 12,997,724 | `vP6TkXaZ/v171YKo9qsivJpZMgBhTsgZsDjTVPIntkk=` |
+
+Read back from the realm: registered, technician_granted, service (technician-authored, owner confirmed),
+review, and diagnostic (owner-authored, simulated, codes P0171 and P0420). GnoScan shows the register tx
+with a 0.1 GNOT fee and a 1.4551 GNOT storage deposit. The owner's four transactions cost 4.4866 GNOT.
+`/verify/FX-03K13M44RT` on the live site matched the report file against its on-chain SHA-256.
+
 ## Remaining
 | Step | Evidence to record here |
 |---|---|
-| Live walkthrough with Adena on onyx-1 | asset ID, tx hashes, Confirmed states |
-| Demo video | link |
+| Walkthrough with the Adena extension itself on onyx-1 | asset ID, tx hashes, Confirmed states |
+| Demo video upload | link (video recorded: 1:59.9, 1080p) |
